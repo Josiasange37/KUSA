@@ -10,6 +10,7 @@ export function PageHeader({
   children,
   image,
   cutout,
+  art,
 }: {
   /** Kept for callers; eyebrow labels are no longer shown. */
   label?: string;
@@ -18,9 +19,12 @@ export function PageHeader({
   children?: React.ReactNode;
   image?: { src: string; alt: string; position?: string };
   /** A transparent cut-out that stands on the bottom edge of a full-screen hero. */
-  cutout?: { src: string; alt: string; width: number; height: number };
+  /** wide: a landscape photo with feathered edges, sized by width and centred instead of standing on the bottom edge. */
+  cutout?: { src: string; alt: string; width: number; height: number; wide?: boolean };
+  /** A drawn composition (coded mock-ups) shown on the right of a full-screen hero. */
+  art?: React.ReactNode;
 }) {
-  const full = Boolean(cutout);
+  const full = Boolean(cutout || art);
   return (
     <section className={`relative bg-cream overflow-hidden w-full ${full ? "vh-safe flex flex-col" : ""}`}>
       <div className="hidden md:block absolute top-0 right-0 bottom-0 w-[42%] woven pointer-events-none select-none" aria-hidden="true" />
@@ -45,7 +49,13 @@ export function PageHeader({
           )}
         </div>
         {cutout && (
-          <ScrollReveal direction="up" delay={160} distance={30} duration={900} className="self-end flex justify-center md:justify-end">
+          <ScrollReveal
+            direction="up"
+            delay={160}
+            distance={30}
+            duration={900}
+            className={`flex justify-center md:justify-end ${cutout.wide ? "self-center pb-10 md:pb-0" : "self-end"}`}
+          >
             <Image
               src={cutout.src}
               alt={cutout.alt}
@@ -53,9 +63,18 @@ export function PageHeader({
               height={cutout.height}
               priority
               quality={92}
-              sizes="(max-width: 768px) 92vw, 620px"
-              className="block w-auto max-w-full h-[min(44svh,380px)] md:h-[min(80svh,560px)] lg:h-[min(84svh,720px)] select-none"
+              sizes={cutout.wide ? "(max-width: 768px) 100vw, 680px" : "(max-width: 768px) 92vw, 720px"}
+              className={
+                cutout.wide
+                  ? "block w-full md:w-[44vw] lg:w-[min(50vw,680px)] h-auto select-none"
+                  : "block w-auto max-w-full object-contain object-bottom h-[min(44svh,380px)] md:h-[min(80svh,560px)] lg:h-[min(84svh,720px)] select-none"
+              }
             />
+          </ScrollReveal>
+        )}
+        {art && (
+          <ScrollReveal direction="up" delay={160} distance={30} duration={900} className="self-center flex justify-center md:justify-end pb-10 md:pb-0">
+            {art}
           </ScrollReveal>
         )}
         {image && (

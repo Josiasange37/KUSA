@@ -229,13 +229,10 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
                               current ? "is-current" : ""
                             }`}
                           >
-                            <span className="mega-thumb relative flex-none w-[60px] h-[60px] rounded-[14px] overflow-hidden">
-                              <Image src={s.image.src} alt="" fill sizes="60px" className="object-cover" />
-                              <span className="absolute bottom-1 right-1 w-6 h-6 rounded-[7px] bg-[#f6f4ee] text-[#0b3e33] flex items-center justify-center">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  {SOLUTION_ICONS[s.slug]}
-                                </svg>
-                              </span>
+                            <span className="mega-thumb flex-none w-[60px] h-[60px] rounded-[14px] bg-white/[0.07] text-[#dbae40] flex items-center justify-center">
+                              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                {SOLUTION_ICONS[s.slug]}
+                              </svg>
                             </span>
                             <span className="min-w-0 font-roboto font-bold text-[20px] leading-tight tracking-[-0.015em] text-[#f6f4ee]">{s.name}</span>
                           </Link>
@@ -377,15 +374,12 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
                               aria-current={pathname === `/solutions/${s.slug}` ? "page" : undefined}
                               className="relative flex items-center gap-3.5 min-h-[72px] pl-3 pr-4 rounded-[16px] bg-surface border border-line overflow-hidden active:scale-[0.98] transition-transform"
                             >
-                              <span className="absolute top-0 right-0 w-[44px] h-[42px] overflow-hidden rounded-tr-[16px] opacity-90" aria-hidden="true">
-                                <Image src="/images/product-pattern-motif.png" alt="" width={88} height={84} className="w-full h-full object-cover" />
-                              </span>
                               <span className="flex-none w-12 h-12 rounded-[12px] bg-mint flex items-center justify-center text-forest">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                   {SOLUTION_ICONS[s.slug]}
                                 </svg>
                               </span>
-                              <span className="flex flex-col min-w-0 pr-8">
+                              <span className="flex flex-col min-w-0">
                                 <span className="font-roboto font-bold text-[17px] text-forest">{s.name}</span>
                                 <span className="font-jura font-semibold text-[13.5px] leading-[1.35] text-slate line-clamp-2">{s.setup}</span>
                               </span>

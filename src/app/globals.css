@@ -495,12 +495,18 @@ summary {
 .mega-thumb {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
 }
-.mega-thumb img {
-  transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
+.mega-thumb {
+  transition: background-color 200ms ease;
+}
+.mega-thumb svg {
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (hover: hover) and (pointer: fine) {
-  .mega-item:hover .mega-thumb img {
-    transform: scale(1.07);
+  .mega-item:hover .mega-thumb {
+    background-color: rgb(255 255 255 / 0.12);
+  }
+  .mega-item:hover .mega-thumb svg {
+    transform: scale(1.1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -510,7 +516,7 @@ summary {
   .mega[data-open="true"] .mega-item {
     transform: none;
   }
-  .mega-item:hover .mega-thumb img {
+  .mega-item:hover .mega-thumb svg {
     transform: none;
   }
 }
@@ -820,5 +826,21 @@ summary {
   }
   .btn-sweep[data-tone="light"][data-variant="solid"]:hover {
     color: #f3f4f1;
+  }
+}
+
+/* Online payment diagram: the gold lines flow from each method into the one status */
+.flow-line {
+  stroke-dasharray: 5 7;
+  animation: flowLine 1.8s linear infinite;
+}
+@keyframes flowLine {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-line {
+    animation: none;
   }
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SOLUTIONS } from "@/lib/content";
@@ -11,6 +10,11 @@ import { CodeWindow } from "@/components/kusa/CodeWindow";
 import { Arrow, FinalCta } from "@/components/kusa/home";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { MotifCluster } from "@/components/kusa/Motif";
+import { BoutiqueMore } from "@/components/kusa/BoutiqueMore";
+import { WhyKusa } from "@/components/kusa/WhyKusa";
+import { LinksUses, OnlineUses } from "@/components/kusa/UsesSection";
+import { LinkHeroArt } from "@/components/kusa/LinkHeroArt";
+import { GetStarted } from "@/components/kusa/GetStarted";
 
 export function generateStaticParams() {
   return SOLUTIONS.map((s) => ({ slug: s.slug }));
@@ -53,7 +57,34 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
           </>
         }
         intro={s.intro}
-        image={{ src: s.image.src, alt: s.image.alt }}
+        {...(s.slug === "paiement-en-ligne"
+          ? {
+              cutout: {
+                src: "/images/solution-online-hero.webp",
+                alt: tr(
+                  "Une cliente sourit en payant sur son téléphone devant son ordinateur ; une carte « Paiement réussi » s’affiche à côté",
+                  "A customer smiles as she pays on her phone in front of her laptop; a “Payment successful” card appears beside her",
+                ),
+                width: 1536,
+                height: 1024,
+                wide: true,
+              },
+            }
+          : s.slug === "liens-de-paiement"
+          ? { art: <LinkHeroArt tr={tr} /> }
+          : s.slug === "paiement-en-boutique"
+          ? {
+              cutout: {
+                src: "/images/solution-boutique-pos.webp",
+                alt: tr(
+                  "Caisse tactile affichant un paiement en boutique validé, à côté d’une imprimante de reçus, avec Orange Money, MTN MoMo, Visa et Mastercard",
+                  "Touchscreen till showing a confirmed in-store payment beside a receipt printer, with Orange Money, MTN MoMo, Visa and Mastercard",
+                ),
+                width: 962,
+                height: 976,
+              },
+            }
+          : { image: { src: s.image.src, alt: s.image.alt } })}
       >
         <div className="flex flex-col sm:flex-row gap-3.5">
           <PillLink href="/inscription">{tr("Ouvrir un compte", "Open an account")}</PillLink>
@@ -103,6 +134,8 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         </div>
       </section>
 
+      {s.slug === "paiement-en-boutique" && <BoutiqueMore tr={tr} />}
+
       {(isApi || isLinks) && (
         <section aria-labelledby="api-h" className="dev-band w-full overflow-hidden">
           <MotifCluster tone="light" steps={8} corner="tl" seed={2} className="absolute top-0 left-0 w-[72px] sm:w-[150px] lg:w-[200px]" />
@@ -142,40 +175,12 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         </section>
       )}
 
-      <section aria-labelledby="usages-h" className="bg-surface py-16 sm:py-20 lg:py-[96px]">
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 items-center">
-          <ScrollReveal direction="right" delay={80} distance={28} duration={800}>
-            <figure className="flex flex-col gap-3">
-              <div className="relative w-full aspect-[4/3] overflow-hidden rounded-[24px] sm:rounded-[36px] lg:rounded-[55px] shadow-sm">
-                <Image src={s.band.src} alt={s.band.alt} fill sizes="(max-width: 1024px) 100vw, 560px" className="object-cover" style={{ objectPosition: s.band.src.includes("bonadibong") ? "center 88%" : "center" }} />
-              </div>
-              <figcaption className="font-jura font-bold text-[14px] text-slate px-2">{s.band.where}</figcaption>
-            </figure>
-          </ScrollReveal>
-          <div className="flex flex-col gap-4">
-            <h2 id="usages-h" className="font-junge text-[26px] sm:text-[32px] leading-[118%] text-forest">
-              {s.band.line}
-            </h2>
-            <ul className="flex flex-col">
-              {s.uses.map((u, i) => (
-                <li key={u.t}>
-                  <ScrollReveal direction="up" delay={120 + i * 80} distance={18}>
-                    <div className="flex items-start gap-3 py-[18px] transition-transform hover:translate-x-1.5 duration-200" style={{ borderBottom: i < s.uses.length - 1 ? "1px solid var(--color-line-2)" : "none" }}>
-                      <span className="flex-none pt-1.5" aria-hidden="true">
-                        <span className="block rounded-[1px] bg-gold" style={{ width: 6, height: 6, transform: "rotate(45deg)" }} />
-                      </span>
-                      <span className="flex flex-col gap-1">
-                        <h3 className="font-inter font-medium text-[15.5px] leading-[145%] text-forest">{u.t}</h3>
-                        <p className="font-inter text-[14px] leading-[150%] text-slate">{u.d}</p>
-                      </span>
-                    </div>
-                  </ScrollReveal>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+      {s.slug === "paiement-en-ligne" && <WhyKusa tr={tr} />}
+
+      {s.slug === "paiement-en-ligne" && <OnlineUses tr={tr} line={s.band.line} uses={s.uses} />}
+      {s.slug === "liens-de-paiement" && <LinksUses tr={tr} line={s.band.line} uses={s.uses} />}
+
+      {s.slug === "paiement-en-ligne" && <GetStarted tr={tr} />}
 
       <section aria-labelledby="autres-h" className="bg-cream pt-16 sm:pt-20 pb-6">
         <div className="mx-auto max-w-[1000px] px-4 sm:px-8 xl:px-0 flex flex-col gap-5">
