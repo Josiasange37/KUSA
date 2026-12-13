@@ -4,6 +4,7 @@ import { getDashboard } from "@/lib/dashboard";
 import { CHANNELS, SOURCES, fmtDate, fmtPct, fmtTime, fmtXAF, hourIn, plural } from "@/lib/demo-data";
 import { CHANNEL_VAR, ChannelTag, DemoNote, Kpi, PageHead, Panel, PanelHead, StatusPill, TextLink } from "@/components/dashboard/ui";
 import { VolumeChart } from "@/components/dashboard/VolumeChart";
+import { MotifCluster } from "@/components/kusa/Motif";
 
 export const metadata: Metadata = { title: "Vue d'ensemble" };
 
@@ -40,6 +41,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
       {welcome && (
         <div className="mb-6 rounded-[18px] dev-band overflow-hidden p-5 sm:p-6 step-in">
+          <MotifCluster tone="light" steps={4} corner="bl" seed={3} className="absolute bottom-0 left-0 w-[56px] hidden sm:block" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
               <span className="pop flex-none w-11 h-11 rounded-full bg-[#1F8A5B] flex items-center justify-center">
@@ -91,6 +93,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="flex flex-col gap-5">
           {/* Balance & next payout */}
           <section aria-labelledby="bal-h" className="rounded-[18px] dev-band overflow-hidden p-5 sm:p-6">
+            <MotifCluster tone="light" steps={5} corner="tr" seed={2} className="absolute top-0 right-0 w-[84px]" />
             <div className="relative z-10 flex flex-col gap-3">
               <h2 id="bal-h" className="font-jura font-bold text-[14px] text-[#A1AFBA]">
                 Solde à reverser

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { signOut } from "@/app/actions";
 import { ThemeToggle } from "@/components/kusa/theme";
 import { ApplicationSwitcher } from "@/components/dashboard/ApplicationSwitcher";
+import { MotifCluster } from "@/components/kusa/Motif";
 import type { ApplicationSummary } from "@/lib/dashboard";
 
 type NavItem = { href: string; label: string; short?: string; icon: React.ReactNode };
@@ -124,6 +125,7 @@ export function Shell({
         </nav>
         <div className="p-4 flex flex-col gap-3 border-t border-line">
           <div className="rounded-[14px] p-4 dev-band overflow-hidden">
+            <MotifCluster tone="light" steps={3} corner="tr" seed={1} className="absolute top-0 right-0 w-[48px]" />
             <div className="relative z-10 flex flex-col gap-2">
               <p className="font-jura font-bold text-[13.5px] text-[#F0F2F2]">Une question ?</p>
               <p className="font-inter text-[12.5px] leading-[150%] text-[#A1AFBA]">Le service KUSA vous répond en français.</p>

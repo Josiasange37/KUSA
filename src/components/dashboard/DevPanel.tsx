@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { fmtDate, type Tx } from "@/lib/demo-data";
+import { MotifCluster } from "@/components/kusa/Motif";
 
 type Log = { id: string; method: "POST" | "GET"; path: string; code: number; at: string; ms: number };
 
@@ -46,6 +47,7 @@ export function DevPanel({ seed, recent, now }: { seed: string; recent: Tx[]; no
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {/* Keys */}
       <section aria-labelledby="keys-h" className="rounded-[18px] dev-band overflow-hidden p-5 sm:p-6">
+        <MotifCluster tone="light" steps={4} corner="tr" seed={5} className="absolute top-0 right-0 w-[60px]" />
         <div className="relative z-10 flex flex-col gap-4">
           <h2 id="keys-h" className="font-jura font-bold text-[18px] text-[#F0F2F2]">
             Clés d&apos;API

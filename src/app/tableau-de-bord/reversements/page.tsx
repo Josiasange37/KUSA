@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getDashboard, PAYOUT_DAYS } from "@/lib/dashboard";
 import { fmtDate, fmtXAF } from "@/lib/demo-data";
 import { DemoNote, PageHead, Panel, PanelHead } from "@/components/dashboard/ui";
+import { MotifCluster } from "@/components/kusa/Motif";
 
 export const metadata: Metadata = { title: "Reversements" };
 
@@ -17,6 +18,7 @@ export default async function PayoutsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
         <section aria-labelledby="po-bal" className="md:col-span-2 rounded-[18px] dev-band overflow-hidden p-5 sm:p-6">
+          <MotifCluster tone="light" steps={6} corner="tr" seed={4} className="absolute top-0 right-0 w-[96px] sm:w-[120px]" />
           <div className="relative z-10 flex flex-col gap-2">
             <h2 id="po-bal" className="font-jura font-bold text-[14px] text-[#A1AFBA]">
               Solde à reverser

@@ -194,31 +194,12 @@ summary {
   background-size: 471px auto;
 }
 
-/* Developer band: dark forest with the Bogolan texture */
+/* Brand band: one flat deep-forest field (same as .api-band); the vector
+   MotifCluster in its corners carries the texture */
 .dev-band {
-  background: linear-gradient(90deg, #071d14 0%, #0b291e 20%, #0e2e24 50%, #0b291e 80%, #071d14 100%);
+  background: #06291f;
   isolation: isolate;
   position: relative;
-}
-.dev-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: url("/images/dev-full-bg-texture.png");
-  background-size: 100% 100%;
-  background-position: center;
-  opacity: 0.9;
-  pointer-events: none;
-}
-.dev-band::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: #0b3e33;
 }
 
 /* Finger swipe hint: press, drag right-to-left, lift. Plays twice. */
@@ -688,17 +669,6 @@ summary {
   }
 }
 
-/* Dark: brand bands sit on black, the Bogolan texture stays as the African signature */
-[data-theme="dark"] .dev-band {
-  background: #0a0b0b;
-}
-[data-theme="dark"] .dev-band::before {
-  opacity: 0.45;
-}
-[data-theme="dark"] .dev-band::after {
-  background: #dbae40;
-  opacity: 0.6;
-}
 [data-theme="dark"] .cta-card {
   background: #1e1f1f !important;
   border: 1px solid #2a2c2c;

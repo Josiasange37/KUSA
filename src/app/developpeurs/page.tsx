@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { MotifCluster } from "@/components/kusa/Motif";
 import { CodeWindow } from "@/components/kusa/CodeWindow";
 import { DocsNav, type DocsGroup } from "@/components/kusa/DocsNav";
 import { Arrow } from "@/components/kusa/home";
@@ -310,6 +311,8 @@ export default async function DevelopersPage() {
     <>
       {/* Hero: what the API does, what this documentation covers */}
       <section className="dev-band w-full overflow-hidden">
+        <MotifCluster tone="light" steps={8} corner="tl" seed={2} className="absolute top-0 left-0 w-[72px] sm:w-[160px] lg:w-[220px]" />
+        <MotifCluster tone="light" steps={6} corner="br" seed={6} className="absolute bottom-0 right-0 w-[64px] sm:w-[120px] lg:w-[160px]" />
         <div className="relative z-10 mx-auto max-w-[880px] px-4 sm:px-8 py-16 sm:py-24 flex flex-col items-center text-center gap-5">
           <ScrollReveal direction="up" delay={100} distance={22}>
             <h1 className="font-jura font-bold text-[34px] sm:text-[52px] leading-[108%] tracking-[-0.01em] text-[#F0F2F2]">
@@ -732,7 +735,9 @@ export default async function DevelopersPage() {
       </section>
 
       {/* First call */}
-      <section aria-labelledby="premier-appel" className="dev-band py-16 sm:py-24">
+      <section aria-labelledby="premier-appel" className="dev-band overflow-hidden py-16 sm:py-24">
+        <MotifCluster tone="light" steps={7} corner="tr" seed={3} className="absolute top-0 right-0 w-[64px] sm:w-[140px] lg:w-[180px]" />
+        <MotifCluster tone="light" steps={5} corner="bl" seed={5} className="absolute bottom-0 left-0 w-[56px] sm:w-[100px] lg:w-[120px]" />
         <div className="relative z-10 mx-auto max-w-[640px] px-4 sm:px-8 flex flex-col items-center text-center gap-4">
           <h2 id="premier-appel" className="font-jura font-bold text-[30px] sm:text-[40px] leading-[110%] text-[#F0F2F2]">
             {tr("Votre premier appel", "Your first call")}

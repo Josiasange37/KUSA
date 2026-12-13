@@ -10,6 +10,7 @@ import { PageHeader, PillLink } from "@/components/kusa/PageHeader";
 import { CodeWindow } from "@/components/kusa/CodeWindow";
 import { Arrow, FinalCta } from "@/components/kusa/home";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { MotifCluster } from "@/components/kusa/Motif";
 
 export function generateStaticParams() {
   return SOLUTIONS.map((s) => ({ slug: s.slug }));
@@ -103,7 +104,9 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
       </section>
 
       {(isApi || isLinks) && (
-        <section aria-labelledby="api-h" className="dev-band w-full">
+        <section aria-labelledby="api-h" className="dev-band w-full overflow-hidden">
+          <MotifCluster tone="light" steps={8} corner="tl" seed={2} className="absolute top-0 left-0 w-[72px] sm:w-[150px] lg:w-[200px]" />
+          <MotifCluster tone="light" steps={5} corner="br" seed={6} className="absolute bottom-0 right-0 w-[60px] sm:w-[110px] lg:w-[130px]" />
           <div className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-10 lg:gap-14 items-center">
             <div className="flex flex-col gap-4">
               <h2 id="api-h" className="font-jura font-bold text-[28px] sm:text-[32px] leading-[115%] text-[#F0F2F2]">
