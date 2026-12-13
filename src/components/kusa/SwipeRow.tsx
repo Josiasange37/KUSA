@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTr } from "@/components/kusa/LangProvider";
 
 /* A horizontal swipe row that teaches itself once, game-style:
    the first time it scrolls into view on a phone, the row nudges sideways
@@ -16,6 +17,7 @@ export function SwipeRow({
   className?: string;
   children: React.ReactNode;
 }) {
+  const tr = useTr();
   const ref = useRef<HTMLElement | null>(null);
   const [hint, setHint] = useState(false);
   const [count, setCount] = useState(0);
@@ -151,13 +153,13 @@ export function SwipeRow({
         {children}
       </Tag>
       {scrollable && count > 1 && (
-        <div className="flex justify-center gap-0.5 pt-1" role="group" aria-label="Position dans la liste">
+        <div className="flex justify-center gap-0.5 pt-1" role="group" aria-label={tr("Position dans la liste", "Position in the list")}>
           {Array.from({ length: count }, (_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => goTo(i)}
-              aria-label={`Carte ${i + 1} sur ${count}`}
+              aria-label={tr(`Carte ${i + 1} sur ${count}`, `Card ${i + 1} of ${count}`)}
               aria-current={i === index ? "true" : undefined}
               className="w-7 h-7 flex items-center justify-center"
             >
@@ -184,7 +186,7 @@ export function SwipeRow({
               </svg>
             </span>
             <span className="swipe-label absolute left-1/2 bottom-0 whitespace-nowrap inline-flex items-center gap-1.5 h-[32px] px-3.5 rounded-full bg-[#0B3E33] text-white font-jura font-bold text-[13px] shadow-lg">
-              Glissez pour voir la suite
+              {tr("Glissez pour voir la suite", "Swipe to see more")}
             </span>
           </div>
         </div>

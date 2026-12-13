@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { getDashboard } from "@/lib/dashboard";
+import { getDashboard, PAYOUT_DAYS } from "@/lib/dashboard";
 import { fmtDate, fmtXAF } from "@/lib/demo-data";
 import { DemoNote, PageHead, Panel, PanelHead } from "@/components/dashboard/ui";
 
 export const metadata: Metadata = { title: "Reversements" };
 
 export default async function PayoutsPage() {
-  const { data } = await getDashboard();
+  const { data, demo, activeApplication } = await getDashboard();
   const paid = data.payouts.filter((p) => p.status === "paid");
   const paidTotal = paid.reduce((s, p) => s + p.amount, 0);
+  const windowDays = demo ? 14 : PAYOUT_DAYS;
 
   return (
     <>
-      <PageHead title="Reversements" sub="Vos encaissements réussis, reversés chaque matin sur votre compte." />
+      <PageHead title="Reversements" sub={demo ? "Vos encaissements réussis, reversés chaque matin sur votre compte." : `Reversements associés à ${activeApplication?.name ?? "l'application active"}.`} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
         <section aria-labelledby="po-bal" className="md:col-span-2 rounded-[18px] dev-band overflow-hidden p-5 sm:p-6">
@@ -30,14 +31,22 @@ export default async function PayoutsPage() {
           </div>
         </section>
         <div className="rounded-[18px] bg-surface border border-line p-5 sm:p-6 flex flex-col gap-1.5">
-          <p className="font-jura font-bold text-[13.5px] text-slate">Reversé sur 14 jours</p>
+          <p className="font-jura font-bold text-[13.5px] text-slate">Reversé sur {windowDays} jours</p>
           <p className="font-roboto font-bold text-[26px] text-forest tabular-nums">{fmtXAF(paidTotal)}</p>
-          <p className="font-inter text-[12.5px] text-slate">{paid.length} reversements</p>
+          <p className="font-inter text-[12.5px] text-slate">{paid.length === 0 ? "Aucun reversement" : paid.length === 1 ? "1 reversement" : `${paid.length} reversements`}</p>
         </div>
       </div>
 
       <Panel aria-labelledby="po-h">
-        <PanelHead id="po-h" title="Historique" sub="Un reversement par journée d'encaissement" />
+        <PanelHead id="po-h" title="Historique" sub={demo ? "Un reversement par journée d'encaissement" : `Programmés et versés, sur ${windowDays} jours`} />
+        {data.payouts.length === 0 && (
+          <div className="px-5 sm:px-6 py-10 border-t border-line flex flex-col items-start gap-1.5">
+            <p className="font-roboto font-bold text-[16px] text-forest">Aucun reversement pour l&apos;instant</p>
+            <p className="font-inter text-[14px] leading-[155%] text-slate max-w-[52ch]">
+              Dès qu&apos;un reversement est programmé pour {activeApplication?.name ?? "cette application"}, il apparaît ici avec sa date, son montant et le compte de destination.
+            </p>
+          </div>
+        )}
         <ul>
           {data.payouts.map((p) => (
             <li key={p.id} className="flex items-center gap-3 px-5 sm:px-6 py-3.5 border-t border-line">
@@ -59,7 +68,7 @@ export default async function PayoutsPage() {
           ))}
         </ul>
         <div className="px-5 sm:px-6 py-4 border-t border-line">
-          <DemoNote>Rythme et compte de reversement à confirmer à l&apos;ouverture du compte. Montants calculés sur les paiements réussis de la démo.</DemoNote>
+          <DemoNote>{demo ? "Rythme et compte de reversement à confirmer à l'ouverture du compte. Montants calculés sur les paiements réussis de la démo." : "Les reversements réels apparaîtront après l'activation des partenaires de paiement et la configuration du compte de destination."}</DemoNote>
         </div>
       </Panel>
     </>

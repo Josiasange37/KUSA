@@ -8,7 +8,7 @@ KUSA (built by Freemo) is a payment aggregator for businesses in Cameroon / CEMA
 - `/solutions/paiement-en-ligne` — unified payment API (developers, e-commerce)
 - `/solutions/liens-de-paiement` — no-code payment links (WhatsApp, SMS, email)
 - `/solutions/paiement-en-boutique` — in-store collection by QR code / phone push *(assumption: to confirm with Freemo — no physical terminal exists)*
-- `/tarifs` — no subscription, commission per successful transaction (exact rates communicated at account opening)
+- `/tarifs` — no subscription, commission per successful transaction (1% in store, 1.5% online and payment links, bank transfer 1 000 FCFA flat, TTC; negotiated for high volume)
 - `/a-propos`
 - `/contact` — "Contacter le service": demo / sales request form → email to contact@kusa.cm
 - `/inscription` — create an account with email + password (Supabase Auth)

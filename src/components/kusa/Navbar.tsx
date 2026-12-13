@@ -4,14 +4,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SOLUTIONS } from "@/lib/content";
+import { solutionsFor } from "@/lib/content-i18n";
+import { useLang, useTr } from "@/components/kusa/LangProvider";
 import { MENU_ORDER, SOLUTION_ICONS } from "@/lib/solution-meta";
 import { ThemeToggle } from "@/components/kusa/theme";
+import { LangSwitch, LangSegment } from "@/components/kusa/LangSwitch";
 
 const LINKS = [
-  { href: "/tarifs", label: "Tarifs" },
-  { href: "/developpeurs", label: "Développeurs" },
-  { href: "/a-propos", label: "À propos" },
+  { href: "/tarifs", fr: "Tarifs", en: "Pricing" },
+  { href: "/developpeurs", fr: "Développeurs", en: "Developers" },
+  { href: "/a-propos", fr: "À propos", en: "About" },
 ];
 
 
@@ -33,19 +35,75 @@ function Chevron({ open }: { open: boolean }) {
 
 export function Navbar({ signedIn }: { signedIn: boolean }) {
   const pathname = usePathname();
+  const lang = useLang();
+  const tr = useTr();
   const [scrolled, setScrolled] = useState(false);
   const [solOpen, setSolOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mSolOpen, setMSolOpen] = useState(false);
   const solRef = useRef<HTMLDivElement>(null);
+  const solBtnRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const hoverOpenedAt = useRef(0);
 
+  // Hover intent (mouse only): open at once, close after a short grace period
+  // so the pointer can travel from the trigger down into the panel.
+  const clearHover = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  const onSolEnter = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearHover();
+    setSolOpen((o) => {
+      if (!o) hoverOpenedAt.current = Date.now();
+      return true;
+    });
+  };
+  const onSolLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    clearHover();
+    hoverTimer.current = window.setTimeout(() => setSolOpen(false), 160);
+  };
+  // A click right after hover opened the panel must not slam it shut.
+  const onSolClick = () => {
+    if (solOpen && Date.now() - hoverOpenedAt.current < 400) return;
+    setSolOpen((o) => !o);
+  };
+  useEffect(() => clearHover, []);
+
+  // Hide on scroll down, reveal on scroll up. Never while a menu is open
+  // or while keyboard focus is inside the bar.
+  const [hidden, setHidden] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuOpenRef = useRef(false);
+  menuOpenRef.current = solOpen || mobileOpen;
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
+    let lastY = window.scrollY;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = Math.max(0, window.scrollY);
+      const dy = y - lastY;
+      setScrolled(y > 10);
+      if (Math.abs(dy) < 6) return;
+      const focusInside = headerRef.current?.contains(document.activeElement) ?? false;
+      setHidden(dy > 0 && y > 120 && !menuOpenRef.current && !focusInside);
+      lastY = y;
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  useEffect(() => {
+    if (solOpen || mobileOpen) setHidden(false);
+  }, [solOpen, mobileOpen]);
 
   useEffect(() => {
     setSolOpen(false);
@@ -60,7 +118,11 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
     const onDown = (e: MouseEvent) => {
       if (solRef.current && !solRef.current.contains(e.target as Node)) setSolOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSolOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSolOpen(false);
+      if (solRef.current?.contains(document.activeElement)) solBtnRef.current?.focus();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -81,20 +143,23 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
     };
   }, [mobileOpen]);
 
-  const solutions = MENU_ORDER.map((slug) => SOLUTIONS.find((s) => s.slug === slug)).filter(
-    (s): s is (typeof SOLUTIONS)[number] => Boolean(s)
+  const solutions = MENU_ORDER.map((slug) => solutionsFor(lang).find((s) => s.slug === slug)).filter(
+    (s): s is ReturnType<typeof solutionsFor>[number] => Boolean(s)
   );
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const solActive = pathname.startsWith("/solutions");
 
-  const linkCls = "font-jura text-[15px] font-semibold whitespace-nowrap transition-colors hover:text-forest px-1 py-2";
+  const linkCls =
+    "font-jura text-[15px] font-semibold whitespace-nowrap inline-flex items-center h-10 px-4 rounded-full transition-[background-color,color] duration-150 hover:bg-surface-2 hover:text-forest focus-visible:bg-surface-2";
 
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
+        ref={headerRef}
+        onFocusCapture={() => setHidden(false)}
+        className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,box-shadow,translate,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
           scrolled ? "bg-surface/95 backdrop-blur-md shadow-xs" : "bg-cream/95 backdrop-blur-sm"
-        }`}
+        } ${hidden ? "-translate-y-full" : "translate-y-0"}`}
         style={{
           height: "calc(var(--nav-h) + env(safe-area-inset-top))",
           paddingTop: "env(safe-area-inset-top)",
@@ -103,67 +168,83 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
       >
         <div className="h-full w-full flex items-center px-4 sm:px-8">
           {/* Brand: K icon + kusa wordmark */}
-          <Link href="/" className="flex items-center gap-2.5 flex-none group" aria-label="KUSA, accueil">
+          <Link href="/" className="flex items-center gap-2.5 flex-none group" aria-label={tr("KUSA, accueil", "KUSA, home")}>
             <Image
               src="/images/kusa-logo-icon.png"
               alt=""
               width={41}
               height={38}
               priority
-              className="object-contain transition-transform duration-300 group-hover:rotate-6"
+              className="object-contain"
               style={{ width: 41, height: 38 }}
             />
             <span className="font-jura font-bold text-[24px] leading-none tracking-[-0.04em] text-forest">kusa</span>
           </Link>
 
           {/* Desktop links, left-aligned next to the brand */}
-          <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-7 xl:gap-8 ml-12 xl:ml-14">
-            <div ref={solRef} className="relative">
+          <nav aria-label={tr("Navigation principale", "Main navigation")} className="hidden lg:flex items-center gap-1 ml-8 xl:ml-10">
+            {/* Not positioned on purpose: the panel anchors to the fixed header
+                and spans its full width, like Jeton's menu. */}
+            <div
+              ref={solRef}
+              onPointerEnter={onSolEnter}
+              onPointerLeave={onSolLeave}
+              onBlur={(e) => {
+                if (!solRef.current?.contains(e.relatedTarget as Node | null)) setSolOpen(false);
+              }}
+            >
               <button
+                ref={solBtnRef}
                 type="button"
-                className={`${linkCls} inline-flex items-center gap-1.5 ${solActive ? "text-forest" : "text-ink-2"}`}
+                className={`${linkCls} relative gap-1.5 after:absolute after:inset-x-0 after:top-full after:h-5 ${
+                  solOpen ? "!bg-[#0b3e33] !text-[#f6f4ee]" : solActive ? "text-forest" : "text-ink-2"
+                }`}
                 aria-expanded={solOpen}
                 aria-controls="menu-solutions"
-                onClick={() => setSolOpen((o) => !o)}
+                onClick={onSolClick}
               >
                 Solutions
                 <Chevron open={solOpen} />
               </button>
 
-              {solOpen && (
-                <div
-                  id="menu-solutions"
-                  className="menu-in absolute left-[-16px] top-[calc(100%+14px)] w-[420px] bg-surface rounded-[16px] p-2.5"
-                  style={{ border: "1px solid var(--color-line)", boxShadow: "0 20px 45px -15px rgba(14, 59, 51, 0.22)" }}
-                >
-                  <ul className="flex flex-col">
-                    {solutions.map((s) => (
-                      <li key={s.slug}>
-                        <Link
-                          href={`/solutions/${s.slug}`}
-                          className="flex items-start gap-3.5 rounded-[12px] p-3 transition-colors hover:bg-cream focus-visible:bg-cream"
-                        >
-                          <span className="flex-none w-10 h-10 rounded-[10px] bg-mint flex items-center justify-center text-forest">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              {SOLUTION_ICONS[s.slug]}
-                            </svg>
-                          </span>
-                          <span className="flex flex-col gap-0.5">
-                            <span className="font-roboto font-bold text-[15px] text-forest">{s.name}</span>
-                            <span className="font-jura font-semibold text-[13px] leading-[1.45] text-slate">{s.menu}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
+              <div
+                id="menu-solutions"
+                data-open={solOpen}
+                inert={!solOpen}
+                className="mega absolute top-full left-4 right-4 sm:left-8 sm:right-8 pt-2"
+              >
+                <div className="mega-panel relative overflow-hidden rounded-[24px] px-4 pt-5 pb-4 xl:px-5">
+                  <p className="font-jura font-semibold text-[14px] text-gold px-3 mb-2">Solutions</p>
+                  <ul className="relative grid grid-cols-3 gap-2">
+                    {solutions.map((s, i) => {
+                      const current = pathname === `/solutions/${s.slug}`;
+                      return (
+                        <li key={s.slug}>
+                          <Link
+                            href={`/solutions/${s.slug}`}
+                            aria-current={current ? "page" : undefined}
+                            onClick={() => setSolOpen(false)}
+                            style={{ "--i": i } as React.CSSProperties}
+                            className={`mega-item group relative flex items-center gap-4 rounded-[18px] p-2.5 pr-4 outline-none focus-visible:ring-2 focus-visible:ring-gold ${
+                              current ? "is-current" : ""
+                            }`}
+                          >
+                            <span className="mega-thumb relative flex-none w-[60px] h-[60px] rounded-[14px] overflow-hidden">
+                              <Image src={s.image.src} alt="" fill sizes="60px" className="object-cover" />
+                              <span className="absolute bottom-1 right-1 w-6 h-6 rounded-[7px] bg-[#f6f4ee] text-[#0b3e33] flex items-center justify-center">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  {SOLUTION_ICONS[s.slug]}
+                                </svg>
+                              </span>
+                            </span>
+                            <span className="min-w-0 font-roboto font-bold text-[20px] leading-tight tracking-[-0.015em] text-[#f6f4ee]">{s.name}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
                   </ul>
-                  <div className="mt-1.5 rounded-[12px] bg-cream px-4 py-3 flex items-center justify-between gap-3">
-                    <span className="font-jura font-semibold text-[13px] text-slate">Un doute sur la bonne solution ?</span>
-                    <Link href="/contact" className="font-jura font-bold text-[13px] text-forest underline underline-offset-4 decoration-gold">
-                      Contacter le service
-                    </Link>
-                  </div>
                 </div>
-              )}
+              </div>
             </div>
 
             {LINKS.map((l) => (
@@ -173,34 +254,35 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
                 aria-current={isActive(l.href) ? "page" : undefined}
                 className={`${linkCls} ${isActive(l.href) ? "text-forest" : "text-ink-2"}`}
               >
-                {l.label}
+                {tr(l.fr, l.en)}
               </Link>
             ))}
           </nav>
 
           {/* Desktop actions: outlined + filled */}
           <div className="hidden lg:flex items-center gap-3 ml-auto">
-            <ThemeToggle />
+            <LangSwitch />
+            <ThemeToggle soft />
             {signedIn ? (
               <Link
                 href="/tableau-de-bord"
-                className="inline-flex items-center h-[44px] px-5 rounded-[8px] bg-brand text-white font-jura font-bold text-[14px] transition-all hover:brightness-110 active:scale-[0.97]"
+                className="inline-flex items-center h-[44px] px-5 rounded-[10px] bg-brand text-white font-jura font-bold text-[14px] transition-all hover:brightness-110 active:scale-[0.97]"
               >
-                Mon espace
+                {tr("Mon espace", "My account")}
               </Link>
             ) : (
               <>
                 <Link
                   href="/connexion"
-                  className="inline-flex items-center h-[44px] px-5 rounded-[8px] bg-surface border border-line-2 text-forest font-jura font-bold text-[14px] transition-all hover:border-forest/40 hover:bg-surface-2 active:scale-[0.97]"
+                  className="inline-flex items-center h-[44px] px-5 rounded-[10px] bg-forest/[0.05] text-forest font-jura font-bold text-[14px] transition-[background-color,transform] duration-150 hover:bg-forest/[0.09] active:scale-[0.97]"
                 >
-                  Se connecter
+                  {tr("Se connecter", "Sign in")}
                 </Link>
                 <Link
                   href="/inscription"
-                  className="inline-flex items-center h-[44px] px-5 rounded-[8px] bg-brand text-white font-jura font-bold text-[14px] shadow-xs transition-all hover:brightness-110 active:scale-[0.97]"
+                  className="inline-flex items-center h-[44px] px-5 rounded-[10px] bg-brand text-white font-jura font-bold text-[14px] shadow-xs transition-all hover:brightness-110 active:scale-[0.97]"
                 >
-                  Ouvrir un compte
+                  {tr("Ouvrir un compte", "Open an account")}
                 </Link>
               </>
             )}
@@ -212,7 +294,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
             type="button"
             onClick={() => setMobileOpen(true)}
             className="lg:hidden ml-1 -mr-2 w-[48px] h-[48px] flex items-center justify-center rounded-[10px] text-forest active:bg-surface-2 transition-colors"
-            aria-label="Ouvrir le menu"
+            aria-label={tr("Ouvrir le menu", "Open menu")}
             aria-expanded={mobileOpen}
             aria-controls="menu-mobile"
           >
@@ -239,7 +321,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
             className="relative z-10 flex items-center justify-between px-4 sm:px-8 border-b border-line bg-cream"
             style={{ minHeight: "calc(var(--nav-h) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}
           >
-            <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5" aria-label="KUSA, accueil">
+            <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5" aria-label={tr("KUSA, accueil", "KUSA, home")}>
               <Image src="/images/kusa-logo-icon.png" alt="" width={41} height={38} className="object-contain" />
               <span className="font-jura font-bold text-[24px] leading-none tracking-[-0.04em] text-forest">kusa</span>
             </Link>
@@ -248,7 +330,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
               type="button"
               onClick={() => setMobileOpen(false)}
               className="-mr-2 w-[48px] h-[48px] rounded-[10px] flex items-center justify-center text-forest active:bg-surface-2"
-              aria-label="Fermer le menu"
+              aria-label={tr("Fermer le menu", "Close menu")}
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />
@@ -257,7 +339,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
           </div>
 
           <div className="relative z-10 flex-1 px-4 sm:px-8 pt-4 pb-8 flex flex-col gap-6">
-            <nav aria-label="Menu principal">
+            <nav aria-label={tr("Menu principal", "Main menu")}>
               <ul className="flex flex-col">
                 {/* Solutions: one row that drops the three solutions open */}
                 <li className="drawer-item" style={{ animationDelay: "60ms" }}>
@@ -315,7 +397,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
                   </div>
                 </li>
 
-                {[...LINKS, { href: "/contact", label: "Contacter le service" }].map((l, i) => (
+                {[...LINKS, { href: "/contact", fr: "Contacter le service", en: "Contact us" }].map((l, i) => (
                   <li key={l.href} className="drawer-item border-t border-line" style={{ animationDelay: `${120 + i * 50}ms` }}>
                     <Link
                       href={l.href}
@@ -325,7 +407,7 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
                         isActive(l.href) ? "text-gold" : "text-forest"
                       }`}
                     >
-                      {l.label}
+                      {tr(l.fr, l.en)}
                       <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="text-slate">
                         <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
@@ -336,8 +418,13 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
             </nav>
 
             <div className="drawer-item flex items-center justify-between gap-4 rounded-[14px] bg-surface border border-line px-4 py-2" style={{ animationDelay: "440ms" }}>
-              <span className="font-jura font-bold text-[15px] text-forest">Apparence</span>
+              <span className="font-jura font-bold text-[15px] text-forest">{tr("Apparence", "Appearance")}</span>
               <ThemeToggle />
+            </div>
+
+            <div className="drawer-item -mt-3 flex items-center justify-between gap-4 rounded-[14px] bg-surface border border-line pl-4 pr-1.5 py-1.5" style={{ animationDelay: "480ms" }}>
+              <span className="font-jura font-bold text-[15px] text-forest">{tr("Langue", "Language")}</span>
+              <LangSegment />
             </div>
           </div>
 
@@ -345,15 +432,15 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
           <div className="sticky bottom-0 z-10 px-4 sm:px-8 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] bg-cream border-t border-line">
             {signedIn ? (
               <Link href="/tableau-de-bord" onClick={() => setMobileOpen(false)} className="w-full h-[52px] rounded-full bg-brand text-white font-jura font-bold text-[16px] flex items-center justify-center active:scale-[0.98] transition-transform">
-                Mon espace
+                {tr("Mon espace", "My account")}
               </Link>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Link href="/connexion" onClick={() => setMobileOpen(false)} className="h-[52px] rounded-full bg-surface border border-line-2 text-forest font-jura font-bold text-[15px] flex items-center justify-center active:scale-[0.98] transition-transform">
-                  Se connecter
+                  {tr("Se connecter", "Sign in")}
                 </Link>
                 <Link href="/inscription" onClick={() => setMobileOpen(false)} className="h-[52px] rounded-full bg-brand text-white font-jura font-bold text-[15px] flex items-center justify-center active:scale-[0.98] transition-transform">
-                  Ouvrir un compte
+                  {tr("Ouvrir un compte", "Open an account")}
                 </Link>
               </div>
             )}

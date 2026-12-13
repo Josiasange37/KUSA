@@ -5,37 +5,44 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { signUp, type FormState } from "@/app/actions";
 import { BUSINESS_TYPES } from "@/lib/content";
+import { businessTypeOptions } from "@/lib/content-i18n";
+import type { Tr } from "@/lib/i18n";
 import { useAuthPreview } from "@/components/kusa/AuthFrame";
+import { useLang, useTr } from "@/components/kusa/LangProvider";
 
 type Key = "fullName" | "business" | "businessType" | "phone" | "email" | "password" | "terms";
 type Values = Record<Exclude<Key, "terms">, string>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PW_RULES = [
-  { label: "8 caractères au moins", test: (p: string) => p.length >= 8 },
-  { label: "Une lettre", test: (p: string) => /[A-Za-z]/.test(p) },
-  { label: "Un chiffre", test: (p: string) => /\d/.test(p) },
+  { label: (tr: Tr) => tr("8 caractères au moins", "At least 8 characters"), test: (p: string) => p.length >= 8 },
+  { label: (tr: Tr) => tr("Une lettre", "One letter"), test: (p: string) => /[A-Za-z]/.test(p) },
+  { label: (tr: Tr) => tr("Un chiffre", "One number"), test: (p: string) => /\d/.test(p) },
 ];
 
 const STEPS: Key[] = ["fullName", "business", "businessType", "phone", "email", "password", "terms"];
 const LETTERS = "ABCDEFGHIJ";
 
-function validate(key: Key, v: Values, terms: boolean): string | undefined {
+function validate(key: Key, v: Values, terms: boolean, tr: Tr): string | undefined {
   switch (key) {
     case "fullName":
-      return v.fullName.trim().length < 2 ? "Indiquez votre nom." : undefined;
+      return v.fullName.trim().length < 2 ? tr("Indiquez votre nom.", "Enter your name.") : undefined;
     case "business":
-      return v.business.trim().length < 2 ? "Indiquez le nom de votre activité." : undefined;
+      return v.business.trim().length < 2 ? tr("Indiquez le nom de votre activité.", "Enter your business name.") : undefined;
     case "businessType":
-      return BUSINESS_TYPES.includes(v.businessType) ? undefined : "Choisissez votre type d'activité.";
+      return BUSINESS_TYPES.includes(v.businessType) ? undefined : tr("Choisissez votre type d'activité.", "Choose your type of business.");
     case "phone":
-      return v.phone.replace(/\D/g, "").length < 8 ? "Indiquez un numéro de téléphone valide." : undefined;
+      return v.phone.replace(/\D/g, "").length < 8 ? tr("Indiquez un numéro de téléphone valide.", "Enter a valid phone number.") : undefined;
     case "email":
-      return EMAIL_RE.test(v.email.trim()) ? undefined : "Indiquez une adresse email valide, par exemple nom@entreprise.cm.";
+      return EMAIL_RE.test(v.email.trim())
+        ? undefined
+        : tr("Indiquez une adresse email valide, par exemple nom@entreprise.cm.", "Enter a valid email address, for example name@company.cm.");
     case "password":
-      return PW_RULES.every((r) => r.test(v.password)) ? undefined : "Au moins 8 caractères, avec au moins une lettre et un chiffre.";
+      return PW_RULES.every((r) => r.test(v.password))
+        ? undefined
+        : tr("Au moins 8 caractères, avec au moins une lettre et un chiffre.", "At least 8 characters, with at least one letter and one number.");
     case "terms":
-      return terms ? undefined : "Acceptez les conditions pour créer votre compte.";
+      return terms ? undefined : tr("Acceptez les conditions pour créer votre compte.", "Accept the terms to create your account.");
   }
 }
 
@@ -54,6 +61,7 @@ function Tick({ on }: { on: boolean }) {
 
 function Submit() {
   const { pending } = useFormStatus();
+  const tr = useTr();
   return (
     <button
       type="submit"
@@ -63,11 +71,11 @@ function Submit() {
       {pending ? (
         <>
           <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
-          Création du compte…
+          {tr("Création du compte…", "Creating your account…")}
         </>
       ) : (
         <>
-          Créer mon compte
+          {tr("Créer mon compte", "Create my account")}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
             <path d="M3 8h10M13 8 9 4M13 8l-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -87,6 +95,10 @@ export function SignUpFlow() {
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const fieldRef = useRef<HTMLInputElement | null>(null);
   const headRef = useRef<HTMLHeadingElement | null>(null);
+  const tr = useTr();
+  const lang = useLang();
+  const typeOptions = businessTypeOptions(lang);
+  const typeLabel = typeOptions.find((o) => o.value === values.businessType)?.label ?? values.businessType;
 
   const { setPreview } = useAuthPreview();
   const key = STEPS[step];
@@ -98,14 +110,14 @@ export function SignUpFlow() {
     setPreview({
       name: values.fullName,
       business: values.business,
-      type: values.businessType,
+      type: typeLabel,
       phone: values.phone,
       email: EMAIL_RE.test(values.email.trim()) ? values.email.trim() : "",
       secure: PW_RULES.every((r) => r.test(values.password)),
-      ready: STEPS.every((k) => !validate(k, values, terms)),
+      ready: STEPS.every((k) => !validate(k, values, terms, tr)),
       done: Boolean(state.ok),
     });
-  }, [values, terms, state.ok, setPreview]);
+  }, [values, terms, state.ok, setPreview, typeLabel, tr]);
   useEffect(() => () => setPreview(null), [setPreview]);
 
   // Server-side errors: jump back to the first step that failed
@@ -134,7 +146,7 @@ export function SignUpFlow() {
   };
 
   const next = () => {
-    const err = validate(key, values, terms);
+    const err = validate(key, values, terms, tr);
     if (err) {
       setErrors((e) => ({ ...e, [key]: err }));
       return;
@@ -183,7 +195,7 @@ export function SignUpFlow() {
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     // Re-check every step before sending
     for (let i = 0; i < STEPS.length; i++) {
-      const err = validate(STEPS[i], values, terms);
+      const err = validate(STEPS[i], values, terms, tr);
       if (err) {
         e.preventDefault();
         setErrors((x) => ({ ...x, [STEPS[i]]: err }));
@@ -204,15 +216,16 @@ export function SignUpFlow() {
             </svg>
           </span>
           <h1 className="font-junge text-[36px] sm:text-[48px] leading-[110%] tracking-[-0.02em] text-forest">
-            Bienvenue chez KUSA{first ? `, ${first}` : ""}.
+            {tr("Bienvenue chez KUSA", "Welcome to KUSA")}
+            {first ? `, ${first}` : ""}.
           </h1>
           <p className="font-jura font-semibold text-[17px] sm:text-[19px] leading-[155%] text-slate">{state.message}</p>
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Link href="/connexion" className="inline-flex items-center justify-center h-[50px] px-7 rounded-full bg-brand text-white font-jura font-bold text-[15px] transition-all hover:brightness-110 active:scale-95">
-              Aller à la connexion
+              {tr("Aller à la connexion", "Go to sign in")}
             </Link>
             <Link href="/developpeurs" className="inline-flex items-center justify-center h-[50px] px-7 rounded-full bg-surface border border-line-2 text-forest font-jura font-bold text-[15px] transition-all hover:bg-surface-2 active:scale-95">
-              Lire la documentation
+              {tr("Lire la documentation", "Read the documentation")}
             </Link>
           </div>
         </div>
@@ -225,13 +238,42 @@ export function SignUpFlow() {
   const qCls = "font-junge text-[30px] sm:text-[40px] xl:text-[46px] leading-[112%] tracking-[-0.02em] text-forest outline-none";
 
   const questions: Record<Key, { q: React.ReactNode; help?: string }> = {
-    fullName: { q: "Pour commencer, comment vous appelez-vous ?", help: "Votre nom et prénom, tels qu'ils apparaîtront sur votre compte." },
-    business: { q: <>Enchanté{first ? `, ${first}` : ""}. Comment s&apos;appelle votre activité ?</>, help: "Le nom que vos clients connaissent : boutique, hôtel, startup…" },
-    businessType: { q: "Quel type d'activité ?", help: "Nous adaptons votre espace à votre façon d'encaisser." },
-    phone: { q: "À quel numéro pouvons-nous vous joindre ?", help: "Pour vérifier votre activité. Jamais partagé." },
-    email: { q: "Votre email professionnel ?", help: "C'est votre identifiant de connexion. Nous y envoyons le lien de confirmation." },
-    password: { q: "Choisissez un mot de passe", help: "Il protège vos encaissements. Gardez-le pour vous." },
-    terms: { q: "Tout est prêt. On vérifie ?", help: "Touchez une ligne pour la modifier." },
+    fullName: {
+      q: tr("Pour commencer, comment vous appelez-vous ?", "To start, what is your name?"),
+      help: tr("Votre nom et prénom, tels qu'ils apparaîtront sur votre compte.", "Your first and last name, as they will appear on your account."),
+    },
+    business: {
+      q: (
+        <>
+          {tr("Enchanté", "Nice to meet you")}
+          {first ? `, ${first}` : ""}. {tr("Comment s'appelle votre activité ?", "What is your business called?")}
+        </>
+      ),
+      help: tr("Le nom que vos clients connaissent : boutique, hôtel, startup…", "The name your customers know: shop, hotel, startup…"),
+    },
+    businessType: {
+      q: tr("Quel type d'activité ?", "What type of business?"),
+      help: tr("Nous adaptons votre espace à votre façon d'encaisser.", "We tailor your account to the way you get paid."),
+    },
+    phone: {
+      q: tr("À quel numéro pouvons-nous vous joindre ?", "What number can we reach you on?"),
+      help: tr("Pour vérifier votre activité. Jamais partagé.", "To verify your business. Never shared."),
+    },
+    email: {
+      q: tr("Votre email professionnel ?", "Your work email?"),
+      help: tr(
+        "C'est votre identifiant de connexion. Nous y envoyons le lien de confirmation.",
+        "This is your sign-in ID. We send the confirmation link there.",
+      ),
+    },
+    password: {
+      q: tr("Choisissez un mot de passe", "Choose a password"),
+      help: tr("Il protège vos encaissements. Gardez-le pour vous.", "It protects your payments. Keep it to yourself."),
+    },
+    terms: {
+      q: tr("Tout est prêt. On vérifie ?", "All set. Shall we check?"),
+      help: tr("Touchez une ligne pour la modifier.", "Tap a line to change it."),
+    },
   };
 
   const inputProps = (k: keyof Values) => ({
@@ -266,19 +308,19 @@ export function SignUpFlow() {
 
           <div className="pt-4">
             {key === "fullName" && (
-              <input {...inputProps("fullName")} name="fullName" className="tf-input" autoComplete="name" placeholder="Awa Ngono" aria-label="Votre nom" />
+              <input {...inputProps("fullName")} name="fullName" className="tf-input" autoComplete="name" placeholder="Awa Ngono" aria-label={tr("Votre nom", "Your name")} />
             )}
             {key === "business" && (
-              <input {...inputProps("business")} name="business" className="tf-input" autoComplete="organization" placeholder="Boutique Awa" aria-label="Nom de votre activité" />
+              <input {...inputProps("business")} name="business" className="tf-input" autoComplete="organization" placeholder={tr("Boutique Awa", "Awa's Shop")} aria-label={tr("Nom de votre activité", "Business name")} />
             )}
             {key === "phone" && (
               <div className="flex items-end gap-3">
                 <span className="font-jura font-semibold text-[clamp(22px,2.6vw,30px)] text-slate pb-[14px] border-b-2 border-line-2">+237</span>
-                <input {...inputProps("phone")} name="phone" type="tel" inputMode="tel" className="tf-input" autoComplete="tel-national" placeholder="6XX XX XX XX" aria-label="Téléphone" />
+                <input {...inputProps("phone")} name="phone" type="tel" inputMode="tel" className="tf-input" autoComplete="tel-national" placeholder="6XX XX XX XX" aria-label={tr("Téléphone", "Phone")} />
               </div>
             )}
             {key === "email" && (
-              <input {...inputProps("email")} name="email" type="email" inputMode="email" className="tf-input" autoComplete="email" placeholder="nom@entreprise.cm" aria-label="Email professionnel" />
+              <input {...inputProps("email")} name="email" type="email" inputMode="email" className="tf-input" autoComplete="email" placeholder={tr("nom@entreprise.cm", "name@company.cm")} aria-label={tr("Email professionnel", "Work email")} />
             )}
             {key === "password" && (
               <div className="flex flex-col gap-4">
@@ -289,7 +331,7 @@ export function SignUpFlow() {
                     type={showPw ? "text" : "password"}
                     className="tf-input pr-24"
                     autoComplete="new-password"
-                    aria-label="Mot de passe"
+                    aria-label={tr("Mot de passe", "Password")}
                   />
                   <button
                     type="button"
@@ -297,16 +339,17 @@ export function SignUpFlow() {
                     aria-pressed={showPw}
                     className="absolute right-0 bottom-3 h-[38px] px-3 rounded-[8px] font-jura font-bold text-[13px] text-forest hover:bg-surface-2 transition-colors"
                   >
-                    {showPw ? "Masquer" : "Afficher"}
+                    {showPw ? tr("Masquer", "Hide") : tr("Afficher", "Show")}
                   </button>
                 </div>
-                <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Règles du mot de passe">
+                <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label={tr("Règles du mot de passe", "Password rules")}>
                   {PW_RULES.map((r) => {
                     const ok = r.test(values.password);
+                    const label = r.label(tr);
                     return (
-                      <li key={r.label} className={`flex items-center gap-2 font-jura font-bold text-[14px] transition-colors ${ok ? "text-forest" : "text-slate"}`}>
+                      <li key={label} className={`flex items-center gap-2 font-jura font-bold text-[14px] transition-colors ${ok ? "text-forest" : "text-slate"}`}>
                         <Tick on={ok} />
-                        {r.label}
+                        {label}
                       </li>
                     );
                   })}
@@ -315,9 +358,9 @@ export function SignUpFlow() {
             )}
 
             {key === "businessType" && (
-              <div role="radiogroup" aria-label="Type d'activité" aria-describedby={err ? errId : "help-businessType"} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div role="radiogroup" aria-label={tr("Type d'activité", "Type of business")} aria-describedby={err ? errId : "help-businessType"} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input type="hidden" name="businessType" value={values.businessType} />
-                {BUSINESS_TYPES.map((t, i) => {
+                {typeOptions.map(({ value: t, label: typeText }, i) => {
                   const on = values.businessType === t;
                   return (
                     <button
@@ -344,7 +387,7 @@ export function SignUpFlow() {
                       >
                         {LETTERS[i]}
                       </span>
-                      <span className="font-jura font-bold text-[16px] text-forest">{t}</span>
+                      <span className="font-jura font-bold text-[16px] text-forest">{typeText}</span>
                       {on && (
                         <svg className="ml-auto pop" width="16" height="12" viewBox="0 0 9 7" fill="none" aria-hidden="true">
                           <path d="M1 3.5L3.33333 5.5L8 1" stroke="var(--color-gold)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -361,12 +404,12 @@ export function SignUpFlow() {
                 <dl className="rounded-[16px] bg-surface border border-line overflow-hidden">
                   {(
                     [
-                      ["Nom", values.fullName, 0],
-                      ["Activité", values.business, 1],
-                      ["Type", values.businessType, 2],
-                      ["Téléphone", values.phone ? `+237 ${values.phone}` : "", 3],
+                      [tr("Nom", "Name"), values.fullName, 0],
+                      [tr("Activité", "Business"), values.business, 1],
+                      ["Type", typeLabel, 2],
+                      [tr("Téléphone", "Phone"), values.phone ? `+237 ${values.phone}` : "", 3],
                       ["Email", values.email, 4],
-                      ["Mot de passe", values.password ? "•".repeat(Math.min(values.password.length, 12)) : "", 5],
+                      [tr("Mot de passe", "Password"), values.password ? "•".repeat(Math.min(values.password.length, 12)) : "", 5],
                     ] as [string, string, number][]
                   ).map(([k, v, i], idx) => (
                     <button
@@ -377,7 +420,7 @@ export function SignUpFlow() {
                     >
                       <dt className="font-jura font-bold text-[13px] text-slate">{k}</dt>
                       <dd className="font-inter text-[15px] text-forest truncate">{v || "—"}</dd>
-                      <span className="font-jura font-bold text-[12px] text-gold">Modifier</span>
+                      <span className="font-jura font-bold text-[12px] text-gold">{tr("Modifier", "Edit")}</span>
                     </button>
                   ))}
                 </dl>
@@ -395,7 +438,12 @@ export function SignUpFlow() {
                     aria-invalid={err ? true : undefined}
                     aria-describedby={err ? errId : undefined}
                   />
-                  <span>J&apos;accepte les conditions d&apos;utilisation et la politique de confidentialité de KUSA.</span>
+                  <span>
+                    {tr(
+                      "J'accepte les conditions d'utilisation et la politique de confidentialité de KUSA.",
+                      "I accept the KUSA terms of use and privacy policy.",
+                    )}
+                  </span>
                 </label>
 
                 {state.error && (
@@ -432,7 +480,8 @@ export function SignUpFlow() {
             ) : null}
             {key !== "terms" && key !== "businessType" && (
               <span className="hidden sm:inline font-jura font-bold text-[13px] text-slate">
-                appuyez sur <kbd className="font-mono text-[12px] px-1.5 py-0.5 rounded-[5px] bg-surface border border-line-2 text-forest">Entrée ↵</kbd>
+                {tr("appuyez sur", "press")}{" "}
+                <kbd className="font-mono text-[12px] px-1.5 py-0.5 rounded-[5px] bg-surface border border-line-2 text-forest">{tr("Entrée ↵", "Enter ↵")}</kbd>
               </span>
             )}
             {step > 0 && (
@@ -444,12 +493,13 @@ export function SignUpFlow() {
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="transition-transform group-hover:-translate-x-0.5">
                   <path d="M13 8H3M3 8l4-4M3 8l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                Retour
+                {tr("Retour", "Back")}
               </button>
             )}
             {key === "businessType" && (
               <span className="hidden sm:inline font-jura font-bold text-[13px] text-slate">
-                ou appuyez sur une lettre <kbd className="font-mono text-[12px] px-1.5 py-0.5 rounded-[5px] bg-surface border border-line-2 text-forest">A–J</kbd>
+                {tr("ou appuyez sur une lettre", "or press a letter")}{" "}
+                <kbd className="font-mono text-[12px] px-1.5 py-0.5 rounded-[5px] bg-surface border border-line-2 text-forest">A–J</kbd>
               </span>
             )}
           </div>
@@ -458,9 +508,9 @@ export function SignUpFlow() {
 
       <div className="px-5 sm:px-10 lg:px-14 pb-8 flex items-center gap-4">
         <p className="font-jura font-bold text-[14px] text-slate">
-          Déjà un compte ?{" "}
+          {tr("Déjà un compte ?", "Already have an account?")}{" "}
           <Link href="/connexion" className="text-forest underline underline-offset-4 decoration-gold">
-            Se connecter
+            {tr("Se connecter", "Sign in")}
           </Link>
         </p>
       </div>

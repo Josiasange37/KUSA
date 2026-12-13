@@ -11,7 +11,9 @@ import {
   updatePassword,
   type FormState,
 } from "@/app/actions";
-import { BUSINESS_TYPES, CONTACT_SUBJECTS } from "@/lib/content";
+import { CONTACT_SUBJECTS } from "@/lib/content";
+import { businessTypeOptions, contactSubjectOptions, type Option } from "@/lib/content-i18n";
+import { useLang, useTr } from "@/components/kusa/LangProvider";
 
 function Submit({ children, busy }: { children: React.ReactNode; busy: string }) {
   const { pending } = useFormStatus();
@@ -62,6 +64,7 @@ type FieldProps = {
 };
 
 function Field({ name, label, state, type = "text", autoComplete, hint, required, full, inputMode, placeholder }: FieldProps) {
+  const tr = useTr();
   const id = useId();
   const err = state.fieldErrors?.[name];
   const describedBy = [hint ? `${id}-h` : "", err ? `${id}-e` : ""].filter(Boolean).join(" ") || undefined;
@@ -69,7 +72,7 @@ function Field({ name, label, state, type = "text", autoComplete, hint, required
     <div className={`kfield ${full ? "sm:col-span-2" : ""}`}>
       <label htmlFor={id}>
         {label}
-        {!required && <span className="font-semibold text-slate"> (facultatif)</span>}
+        {!required && <span className="font-semibold text-slate"> {tr("(facultatif)", "(optional)")}</span>}
       </label>
       <input
         id={id}
@@ -99,18 +102,19 @@ function SelectField({
 }: {
   name: string;
   label: string;
-  options: string[];
+  options: (string | Option)[];
   state: FormState;
   required?: boolean;
   defaultValue?: string;
 }) {
+  const tr = useTr();
   const id = useId();
   const err = state.fieldErrors?.[name];
   return (
     <div className="kfield">
       <label htmlFor={id}>
         {label}
-        {!required && <span className="font-semibold text-slate"> (facultatif)</span>}
+        {!required && <span className="font-semibold text-slate"> {tr("(facultatif)", "(optional)")}</span>}
       </label>
       <select
         id={id}
@@ -121,13 +125,16 @@ function SelectField({
         aria-describedby={err ? `${id}-e` : undefined}
       >
         <option value="" disabled={required}>
-          Choisir…
+          {tr("Choisir…", "Choose…")}
         </option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
+        {options.map((o) => {
+          const { value, label: text } = typeof o === "string" ? { value: o, label: o } : o;
+          return (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          );
+        })}
       </select>
       {err && <p className="err" id={`${id}-e`}>{err}</p>}
     </div>
@@ -135,6 +142,7 @@ function SelectField({
 }
 
 function PasswordField({ state, label, autoComplete, hint }: { state: FormState; label: string; autoComplete: string; hint?: string }) {
+  const tr = useTr();
   const id = useId();
   const [show, setShow] = useState(false);
   const err = state.fieldErrors?.password;
@@ -161,7 +169,7 @@ function PasswordField({ state, label, autoComplete, hint }: { state: FormState;
           aria-controls={id}
           className="absolute right-1.5 top-1/2 -translate-y-1/2 h-[38px] px-3 rounded-[8px] font-jura font-bold text-[13px] text-forest hover:bg-cream transition-colors"
         >
-          {show ? "Masquer" : "Afficher"}
+          {show ? tr("Masquer", "Hide") : tr("Afficher", "Show")}
         </button>
       </div>
       {hint && <p className="hint" id={`${id}-h`}>{hint}</p>}
@@ -173,17 +181,24 @@ function PasswordField({ state, label, autoComplete, hint }: { state: FormState;
 export function SignUpForm() {
   const [state, action] = useActionState(signUp, {});
   const termsId = useId();
+  const tr = useTr();
+  const lang = useLang();
   if (state.ok) return <Msg state={state} />;
   return (
     <form action={action} noValidate>
       <Msg state={state} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
-        <Field name="fullName" label="Votre nom" autoComplete="name" required state={state} />
-        <Field name="business" label="Nom de votre activité" autoComplete="organization" required state={state} />
-        <SelectField name="businessType" label="Type d'activité" options={BUSINESS_TYPES} required state={state} />
-        <Field name="phone" label="Téléphone" type="tel" inputMode="tel" autoComplete="tel" placeholder="6XX XX XX XX" required state={state} />
-        <Field name="email" label="Email professionnel" type="email" autoComplete="email" required full state={state} />
-        <PasswordField state={state} label="Mot de passe" autoComplete="new-password" hint="Au moins 8 caractères, avec au moins une lettre et un chiffre." />
+        <Field name="fullName" label={tr("Votre nom", "Your name")} autoComplete="name" required state={state} />
+        <Field name="business" label={tr("Nom de votre activité", "Business name")} autoComplete="organization" required state={state} />
+        <SelectField name="businessType" label={tr("Type d'activité", "Type of business")} options={businessTypeOptions(lang)} required state={state} />
+        <Field name="phone" label={tr("Téléphone", "Phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="6XX XX XX XX" required state={state} />
+        <Field name="email" label={tr("Email professionnel", "Work email")} type="email" autoComplete="email" required full state={state} />
+        <PasswordField
+          state={state}
+          label={tr("Mot de passe", "Password")}
+          autoComplete="new-password"
+          hint={tr("Au moins 8 caractères, avec au moins une lettre et un chiffre.", "At least 8 characters, with at least one letter and one number.")}
+        />
         <div className="sm:col-span-2">
           <label htmlFor={termsId} className="flex items-start gap-3 cursor-pointer font-inter text-[14px] leading-[150%] text-ink-2">
             <input
@@ -193,12 +208,17 @@ export function SignUpForm() {
               className="mt-0.5 w-5 h-5 flex-none accent-[#DBAE40]"
               aria-invalid={state.fieldErrors?.terms ? true : undefined}
             />
-            <span>J&apos;accepte les conditions d&apos;utilisation et la politique de confidentialité de KUSA.</span>
+            <span>
+              {tr(
+                "J'accepte les conditions d'utilisation et la politique de confidentialité de KUSA.",
+                "I accept the KUSA terms of use and privacy policy.",
+              )}
+            </span>
           </label>
           {state.fieldErrors?.terms && <p className="mt-1.5 text-[13px] font-medium text-err-ink">{state.fieldErrors.terms}</p>}
         </div>
         <div className="sm:col-span-2 pt-1">
-          <Submit busy="Création du compte…">Créer mon compte</Submit>
+          <Submit busy={tr("Création du compte…", "Creating your account…")}>{tr("Créer mon compte", "Create my account")}</Submit>
         </div>
       </div>
     </form>
@@ -207,17 +227,18 @@ export function SignUpForm() {
 
 export function SignInForm({ next }: { next?: string }) {
   const [state, action] = useActionState(signIn, {});
+  const tr = useTr();
   return (
     <form action={action} noValidate>
       <Msg state={state} />
       <input type="hidden" name="suite" value={next ?? ""} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <Field name="email" label="Email" type="email" autoComplete="email" required full state={state} />
-        <PasswordField state={state} label="Mot de passe" autoComplete="current-password" />
+        <PasswordField state={state} label={tr("Mot de passe", "Password")} autoComplete="current-password" />
         <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 pt-1">
-          <Submit busy="Connexion…">Se connecter</Submit>
+          <Submit busy={tr("Connexion…", "Signing in…")}>{tr("Se connecter", "Sign in")}</Submit>
           <Link href="/connexion?oubli=1" className="font-jura font-bold text-[14px] text-forest underline underline-offset-4 decoration-gold text-center">
-            Mot de passe oublié ?
+            {tr("Mot de passe oublié ?", "Forgot your password?")}
           </Link>
         </div>
       </div>
@@ -227,30 +248,39 @@ export function SignInForm({ next }: { next?: string }) {
 
 export function ResetForm() {
   const [state, action] = useActionState(requestReset, {});
+  const tr = useTr();
   if (state.ok) return <Msg state={state} />;
   return (
     <form action={action} noValidate>
       <Msg state={state} />
       <div className="grid grid-cols-1 gap-5">
-        <Field name="email" label="Email du compte" type="email" autoComplete="email" required state={state} />
+        <Field name="email" label={tr("Email du compte", "Account email")} type="email" autoComplete="email" required state={state} />
         <div>
-          <Submit busy="Envoi…">Recevoir un lien</Submit>
+          <Submit busy={tr("Envoi…", "Sending…")}>{tr("Recevoir un lien", "Send me a link")}</Submit>
         </div>
       </div>
     </form>
   );
 }
 
-export function NewPasswordForm() {
+export function NewPasswordForm({ uid, token }: { uid?: string; token?: string }) {
   const [state, action] = useActionState(updatePassword, {});
+  const tr = useTr();
   if (state.ok) return <Msg state={state} />;
   return (
     <form action={action} noValidate>
       <Msg state={state} />
+      <input type="hidden" name="uid" value={uid ?? ""} />
+      <input type="hidden" name="token" value={token ?? ""} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <PasswordField state={state} label="Nouveau mot de passe" autoComplete="new-password" hint="Au moins 8 caractères, avec au moins une lettre et un chiffre." />
+        <PasswordField
+          state={state}
+          label={tr("Nouveau mot de passe", "New password")}
+          autoComplete="new-password"
+          hint={tr("Au moins 8 caractères, avec au moins une lettre et un chiffre.", "At least 8 characters, with at least one letter and one number.")}
+        />
         <div>
-          <Submit busy="Enregistrement…">Enregistrer</Submit>
+          <Submit busy={tr("Enregistrement…", "Saving…")}>{tr("Enregistrer", "Save")}</Submit>
         </div>
       </div>
     </form>
@@ -260,6 +290,8 @@ export function NewPasswordForm() {
 export function ContactForm({ subject }: { subject?: string }) {
   const [state, action] = useActionState(sendContact, {});
   const msgId = useId();
+  const tr = useTr();
+  const lang = useLang();
   if (state.ok) return <Msg state={state} />;
   const err = state.fieldErrors?.message;
   return (
@@ -267,26 +299,26 @@ export function ContactForm({ subject }: { subject?: string }) {
       <Msg state={state} />
       <div className="hp" aria-hidden="true">
         <label>
-          Ne pas remplir
+          {tr("Ne pas remplir", "Do not fill in")}
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <Field name="name" label="Votre nom" autoComplete="name" required state={state} />
-        <Field name="company" label="Entreprise" autoComplete="organization" state={state} />
+        <Field name="name" label={tr("Votre nom", "Your name")} autoComplete="name" required state={state} />
+        <Field name="company" label={tr("Entreprise", "Company")} autoComplete="organization" state={state} />
         <Field name="email" label="Email" type="email" autoComplete="email" required state={state} />
-        <Field name="phone" label="Téléphone" type="tel" inputMode="tel" autoComplete="tel" state={state} />
-        <SelectField name="businessType" label="Type d'activité" options={BUSINESS_TYPES} state={state} />
+        <Field name="phone" label={tr("Téléphone", "Phone")} type="tel" inputMode="tel" autoComplete="tel" state={state} />
+        <SelectField name="businessType" label={tr("Type d'activité", "Type of business")} options={businessTypeOptions(lang)} state={state} />
         <SelectField
           name="subject"
-          label="Objet"
-          options={CONTACT_SUBJECTS}
+          label={tr("Objet", "Subject")}
+          options={contactSubjectOptions(lang)}
           required
           state={state}
           defaultValue={subject && CONTACT_SUBJECTS.includes(subject) ? subject : undefined}
         />
         <div className="kfield sm:col-span-2">
-          <label htmlFor={msgId}>Votre message</label>
+          <label htmlFor={msgId}>{tr("Votre message", "Your message")}</label>
           <textarea
             id={msgId}
             name="message"
@@ -299,7 +331,7 @@ export function ContactForm({ subject }: { subject?: string }) {
           {err && <p className="err" id={`${msgId}-e`}>{err}</p>}
         </div>
         <div className="sm:col-span-2 pt-1">
-          <Submit busy="Envoi…">Envoyer le message</Submit>
+          <Submit busy={tr("Envoi…", "Sending…")}>{tr("Envoyer le message", "Send message")}</Submit>
         </div>
       </div>
     </form>

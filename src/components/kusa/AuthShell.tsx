@@ -1,13 +1,14 @@
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { getTr } from "@/lib/i18n-server";
 
 /* Form pages (account, sign-in, contact): the form on cream at left,
    the hero's woven field and woman cutout on the right. */
-export function AuthShell({
+export async function AuthShell({
   title,
   intro,
   children,
   asideTitle,
-  image = { src: "/images/hero-woman-hires.png", alt: "Entrepreneure africaine montrant la confirmation d'un paiement sur son téléphone" },
+  image: imageProp,
 }: {
   title: string;
   intro: React.ReactNode;
@@ -15,6 +16,14 @@ export function AuthShell({
   asideTitle: string;
   image?: { src: string; alt: string };
 }) {
+  const tr = await getTr();
+  const image = imageProp ?? {
+    src: "/images/hero-woman-hires.png",
+    alt: tr(
+      "Entrepreneure africaine montrant la confirmation d'un paiement sur son téléphone",
+      "African businesswoman showing a payment confirmation on her phone",
+    ),
+  };
   return (
     <div className="bg-cream grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] min-h-[calc(100svh-var(--nav-h))]">
       <section className="px-4 sm:px-8 lg:px-16 xl:px-24 py-12 sm:py-16 lg:py-20 flex justify-center" aria-labelledby="form-h">

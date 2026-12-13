@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTr } from "@/components/kusa/LangProvider";
 
 export type DocsGroup = { title: string; items: { id: string; label: string }[] };
 
 /* Sticky documentation sidebar with scroll-spy, and a compact select on phones. */
 export function DocsNav({ groups }: { groups: DocsGroup[] }) {
+  const tr = useTr();
   const ids = groups.flatMap((g) => g.items.map((i) => i.id));
   const [active, setActive] = useState(ids[0]);
   const rowRef = useRef<HTMLElement>(null);
@@ -35,7 +37,7 @@ export function DocsNav({ groups }: { groups: DocsGroup[] }) {
     <>
       {/* Phone: sticky row of section chips, active one kept in view */}
       <div className="lg:hidden sticky top-[calc(var(--nav-h)+env(safe-area-inset-top))] z-30 -mx-4 sm:-mx-8 bg-cream/95 backdrop-blur-sm border-b border-line">
-        <nav aria-label="Sections de la documentation" ref={rowRef} className="snap-row flex gap-2 overflow-x-auto px-4 sm:px-8 py-2.5">
+        <nav aria-label={tr("Sections de la documentation", "Documentation sections")} ref={rowRef} className="snap-row flex gap-2 overflow-x-auto px-4 sm:px-8 py-2.5">
           {groups.flatMap((g) => g.items).map((i) => {
             const on = i.id === active;
             return (
@@ -56,7 +58,7 @@ export function DocsNav({ groups }: { groups: DocsGroup[] }) {
       </div>
 
       {/* Desktop: sidebar */}
-      <nav aria-label="Sommaire de la documentation" className="hidden lg:block sticky top-[calc(var(--nav-h)+28px)] max-h-[calc(100vh-var(--nav-h)-56px)] overflow-y-auto pr-2">
+      <nav aria-label={tr("Sommaire de la documentation", "Documentation contents")} className="hidden lg:block sticky top-[calc(var(--nav-h)+28px)] max-h-[calc(100vh-var(--nav-h)-56px)] overflow-y-auto pr-2">
         {groups.map((g) => (
           <div key={g.title} className="mb-6">
             <p className="font-jura font-bold text-[12.5px] text-gold mb-2 px-3">{g.title}</p>

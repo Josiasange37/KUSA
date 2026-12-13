@@ -9,9 +9,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await getDashboard();
+  const { user, applications, activeApplication, demo } = await getDashboard();
   return (
-    <Shell user={{ name: user.name, business: user.business, type: user.type, email: user.email }}>
+    <Shell
+      user={{ name: user.name, business: user.business, type: user.type, email: user.email }}
+      applications={applications}
+      activeApplicationId={activeApplication?.id ?? null}
+      demo={demo}
+    >
       {children}
     </Shell>
   );

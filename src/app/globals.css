@@ -34,6 +34,7 @@
   --color-ch-orange: #b7791f;
   --color-ch-mtn: #0e7c5b;
   --color-ch-card: #3a6fd8;
+  --color-ch-paypal: #7253a8;
   /* Status (reserved, always paired with an icon + label) */
   --color-ok: #1f8a5b;
   --color-ok-bg: #e5f3ea;
@@ -86,6 +87,7 @@
   --color-ch-orange: #c0821e;
   --color-ch-mtn: #2a9a74;
   --color-ch-card: #5583e4;
+  --color-ch-paypal: #aa91dc;
   --color-ok: #4cc28d;
   --color-ok-bg: #16281f;
   --color-wait: #e3b450;
@@ -436,6 +438,101 @@ summary {
 .menu-in {
   animation: menuIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* Mega menu (desktop): full-width panel hung under the bar.
+   Transitions, not keyframes, so a quick hover in/out retargets smoothly.
+   Exit is faster than enter. */
+.mega {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.985);
+  transform-origin: top center;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out,
+    visibility 0s linear 140ms;
+}
+.mega[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s;
+}
+.mega-item {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 100ms ease-out,
+    transform 100ms ease-out;
+}
+.mega[data-open="true"] .mega-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 260ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 260ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+  transition-delay: calc(50ms + var(--i, 0) * 45ms), calc(50ms + var(--i, 0) * 45ms), 0ms, 0ms;
+}
+.mega.mega-tr {
+  transform-origin: top right;
+}
+/* Brand field, same green in both themes (the bar's open pill matches it) */
+.mega-panel {
+  background-color: #0b3e33;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 4px -2px rgb(7 29 20 / 0.25),
+    0 32px 64px -28px rgb(7 29 20 / 0.55);
+}
+/* Glass highlight: a frosted, lit pane over the green, no arrow */
+.mega-item.is-current,
+.mega-item:focus-visible {
+  background-color: rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mega-item:hover {
+    background-color: rgb(255 255 255 / 0.1);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+}
+.mega-thumb {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.mega-thumb img {
+  transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mega-item:hover .mega-thumb img {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mega,
+  .mega[data-open="true"],
+  .mega-item,
+  .mega[data-open="true"] .mega-item {
+    transform: none;
+  }
+  .mega-item:hover .mega-thumb img {
+    transform: none;
+  }
+}
 @keyframes slideInLeft {
   from {
     transform: translateX(-24px);
@@ -610,4 +707,148 @@ summary {
 [tabindex="-1"]:focus,
 [tabindex="-1"]:focus-visible {
   outline: none;
+}
+
+/* ───────── Big-type moments (final CTA, footer wordmark) ─────────
+   Lines slide up out of a mask, then the supporting text and actions rise.
+   Hidden states only apply when script runs, and never under reduced motion. */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.mask-line > span {
+  display: inline-block;
+  transition: transform 1100ms cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.rise {
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: var(--d, 0ms);
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-in="false"] .mask-line > span {
+    transform: translateY(105%);
+  }
+  [data-in="false"] .rise {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* Outlined action whose fill sweeps up from the bottom on hover */
+.btn-sweep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 54px;
+  padding: 0 1.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--color-forest);
+  color: var(--color-forest);
+  font-family: var(--font-jura);
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    color 380ms cubic-bezier(0.19, 1, 0.22, 1),
+    transform 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.btn-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-forest);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 420ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+.btn-sweep[data-variant="solid"] {
+  color: var(--color-cream);
+}
+.btn-sweep[data-variant="solid"]::before {
+  transform: scaleY(1);
+}
+.btn-sweep .btn-sweep-arrow {
+  transition: transform 380ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-sweep:hover {
+    color: var(--color-cream);
+  }
+  .btn-sweep:hover::before {
+    transform: scaleY(1);
+  }
+  .btn-sweep[data-variant="solid"]:hover {
+    color: var(--color-forest);
+  }
+  .btn-sweep[data-variant="solid"]:hover::before {
+    transform: scaleY(0);
+    transform-origin: 50% 0%;
+  }
+  .btn-sweep:hover .btn-sweep-arrow {
+    transform: translateX(4px);
+  }
+}
+.btn-sweep:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-sweep,
+  .btn-sweep::before,
+  .btn-sweep .btn-sweep-arrow {
+    transition-duration: 0ms;
+  }
+}
+
+/* Motif cells pop in diagonal by diagonal inside an <InView> block */
+.motif-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 700ms cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 400ms ease;
+  transition-delay: calc(120ms + var(--i, 0) * 45ms);
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-in="false"] .motif-cell {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* Home API section: one flat deep-forest field, the motif carries the texture */
+.api-band {
+  background: #06291f;
+}
+
+/* Sweep button on dark grounds: pale outline, gold fill */
+.btn-sweep[data-tone="light"] {
+  border-color: rgba(243, 244, 241, 0.5);
+  color: #f3f4f1;
+}
+.btn-sweep[data-tone="light"]::before {
+  background: var(--color-gold);
+}
+.btn-sweep[data-tone="light"][data-variant="solid"] {
+  border-color: var(--color-gold);
+  color: #0b3e33;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-sweep[data-tone="light"]:hover {
+    color: #0b3e33;
+    border-color: var(--color-gold);
+  }
+  .btn-sweep[data-tone="light"][data-variant="solid"]:hover {
+    color: #f3f4f1;
+  }
 }

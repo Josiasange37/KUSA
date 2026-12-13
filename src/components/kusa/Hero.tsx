@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { getTr } from "@/lib/i18n-server";
 
 /* The original KUSA hero, kept as it was: Junge headline, Jura copy,
    woven geometry on the right and the woman with the confirmed payment. */
-export function Hero() {
+export async function Hero() {
+  const tr = await getTr();
   return (
     <section className="relative bg-cream overflow-hidden w-full vh-safe flex items-center">
       {/* Woven geometry pattern on the right side */}
@@ -24,13 +26,13 @@ export function Hero() {
               className="font-junge text-[40px] xs:text-[44px] sm:text-[50px] lg:text-[58px] xl:text-[64px] break-words"
               style={{ fontWeight: 400, lineHeight: "110%", color: "var(--color-forest)", letterSpacing: "-0.02em" }}
             >
-              L&apos;infrastructure
+              {tr("L'infrastructure", "Payment")}
               <br />
-              de paiement
+              {tr("de paiement", "infrastructure")}
               <br />
-              des entreprises
+              {tr("des entreprises", "for African")}
               <br />
-              africaines
+              {tr("africaines", "businesses")}
             </h1>
           </ScrollReveal>
 
@@ -39,8 +41,10 @@ export function Hero() {
               className="font-jura text-[15px] sm:text-[18px] xl:text-[19px]"
               style={{ fontWeight: 600, lineHeight: "155%", color: "var(--color-slate)", maxWidth: "540px" }}
             >
-              KUSA facilite l&apos;intégration des API de paiement officielles. Encaissez en ligne sur votre site ou
-              votre application, ou envoyez un simple lien de paiement à vos clients.
+              {tr(
+                "KUSA facilite l'intégration des API de paiement officielles. Encaissez en ligne sur votre site ou votre application, ou envoyez un simple lien de paiement à vos clients.",
+                "KUSA makes it easy to integrate official payment APIs. Get paid online on your website or app, or send your customers a simple payment link."
+              )}
             </p>
           </ScrollReveal>
 
@@ -51,7 +55,7 @@ export function Hero() {
                 className="hover:brightness-110 transition-all flex justify-center items-center shadow-md active:scale-95 w-full sm:w-auto sm:min-w-[195px] h-[48px] px-6 rounded-full bg-brand"
               >
                 <span className="font-jura text-[15px] leading-[18px] font-bold text-white whitespace-nowrap">
-                  Demander un accès
+                  {tr("Demander un accès", "Request access")}
                 </span>
               </Link>
               <Link
@@ -59,7 +63,7 @@ export function Hero() {
                 className="hover:bg-surface-2 transition-all flex justify-center items-center shadow-xs border border-line-2 active:scale-95 w-full sm:w-auto sm:min-w-[205px] h-[48px] px-6 rounded-full bg-surface"
               >
                 <span className="font-jura text-[15px] leading-[18px] font-bold text-forest whitespace-nowrap">
-                  Voir la documentation
+                  {tr("Voir la documentation", "Read the docs")}
                 </span>
               </Link>
             </div>
@@ -85,7 +89,7 @@ export function Hero() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/hero-woman-hires.png"
-                alt="Entrepreneure africaine encaissant avec KUSA"
+                alt={tr("Entrepreneure africaine encaissant avec KUSA", "African businesswoman getting paid with KUSA")}
                 className="w-full h-auto object-contain object-bottom pointer-events-none select-none max-h-[380px] sm:max-h-[480px] lg:max-h-[580px] xl:max-h-[640px]"
                 loading="eager"
                 fetchPriority="high"

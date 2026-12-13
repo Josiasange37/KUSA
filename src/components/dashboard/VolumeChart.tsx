@@ -7,6 +7,7 @@ const VAR: Record<Channel, string> = {
   orange_money: "var(--color-ch-orange)",
   mtn_momo: "var(--color-ch-mtn)",
   card: "var(--color-ch-card)",
+  paypal: "var(--color-ch-paypal)",
 };
 
 const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });

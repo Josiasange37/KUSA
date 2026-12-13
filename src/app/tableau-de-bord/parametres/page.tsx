@@ -15,7 +15,7 @@ const DOCS = [
 ];
 
 export default async function SettingsPage() {
-  const { user } = await getDashboard();
+  const { user, demo } = await getDashboard();
   const rows: [string, string][] = [
     ["Nom", user.name],
     ["Activité", user.business],
@@ -55,7 +55,7 @@ export default async function SettingsPage() {
             ))}
           </ul>
           <div className="px-5 sm:px-6 py-5">
-            <DemoNote>L&apos;envoi des documents ouvrira avec la version finale de l&apos;espace marchand.</DemoNote>
+          <DemoNote>Le dépôt des documents sera activé après définition du parcours de vérification des activités.</DemoNote>
           </div>
         </Panel>
 
@@ -68,20 +68,18 @@ export default async function SettingsPage() {
         </Panel>
 
         <Panel aria-labelledby="sess-h2">
-          <PanelHead id="sess-h2" title="Session de démonstration" />
+          <PanelHead id="sess-h2" title={demo ? "Session de démonstration" : "Session sécurisée"} />
           <div className="px-5 sm:px-6 pb-5 flex flex-col gap-3">
             <p className="font-inter text-[14px] leading-[155%] text-ink-2">
-              Vos informations restent dans ce navigateur, le temps de la démo. Rien n&apos;est enregistré sur nos serveurs.
+              {demo ? "Vos informations restent dans ce navigateur, le temps de la démo. Rien n'est enregistré sur nos serveurs." : "Votre session est sécurisée par le backend KUSA. Les informations de votre activité sont enregistrées dans votre compte marchand."}
             </p>
             <div className="flex flex-wrap gap-2.5">
               <form action={signOut}>
                 <button type="submit" className="h-[44px] px-5 rounded-full border border-line-2 font-jura font-bold text-[14px] text-err-ink hover:bg-surface-2">
-                  Quitter la démo
+                  {demo ? "Quitter la démo" : "Se déconnecter"}
                 </button>
               </form>
-              <Link href="/contact?objet=Ouvrir%20un%20compte" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">
-                Être prévenu du lancement
-              </Link>
+              {demo && <Link href="/contact?objet=Ouvrir%20un%20compte" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">Être prévenu du lancement</Link>}
             </div>
           </div>
         </Panel>

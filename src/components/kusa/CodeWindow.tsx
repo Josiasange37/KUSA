@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { Sample } from "@/lib/dev";
+import { localizeCode, type Sample } from "@/lib/dev";
+import { useLang, useTr } from "@/components/kusa/LangProvider";
 
 /* The original KUSA code window (#07131E, three window dots, Roboto Mono),
    extended with language tabs, a copy button and an optional response pane. */
@@ -9,7 +10,7 @@ export function CodeWindow({
   title,
   samples,
   response,
-  responseLabel = "Réponse",
+  responseLabel,
   className = "",
   split = false,
 }: {
@@ -21,10 +22,14 @@ export function CodeWindow({
   /** Request and response side by side on large screens */
   split?: boolean;
 }) {
+  const tr = useTr();
+  const lang = useLang();
+  const label = responseLabel ?? tr("Réponse", "Response");
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState(false);
   const base = useId();
-  const current = samples[active];
+  const current = { ...samples[active], code: localizeCode(samples[active].code, lang) };
+  const shownResponse = response && localizeCode(response, lang);
 
   const copy = async () => {
     try {
@@ -66,13 +71,13 @@ export function CodeWindow({
           className="ml-auto -mr-2 flex-none min-h-[40px] font-jura font-bold text-[12px] text-[#8896A4] hover:text-white px-3 rounded-md hover:bg-white/[0.06] active:bg-white/[0.08] transition-colors"
           aria-live="polite"
         >
-          {copied ? "Copié" : "Copier"}
+          {copied ? tr("Copié", "Copied") : tr("Copier", "Copy")}
         </button>
       </div>
 
       {/* Language tabs */}
       {samples.length > 1 && (
-        <div role="tablist" aria-label="Langage" className="flex gap-1 px-3 pt-2.5 overflow-x-auto">
+        <div role="tablist" aria-label={tr("Langage", "Language")} className="flex gap-1 px-3 pt-2.5 overflow-x-auto">
           {samples.map((s, i) => (
             <button
               key={s.label}
@@ -112,14 +117,14 @@ export function CodeWindow({
         {response && (
           <div className={`border-t border-[#17222C] min-w-0 ${split ? "lg:border-t-0 lg:border-l" : ""}`}>
             <p className="px-4 pt-3 font-jura font-bold text-[11px] text-[#6E8090] flex items-center gap-2">
-              {responseLabel.replace(/\s*\d{3}$/, "")}
-              {/\d{3}$/.test(responseLabel) && (
-                <span className="font-mono text-[10.5px] px-1.5 py-[1px] rounded bg-[#1F8A5B]/20 text-[#5FB585]">{responseLabel.match(/\d{3}$/)?.[0]}</span>
+              {label.replace(/\s*\d{3}$/, "")}
+              {/\d{3}$/.test(label) && (
+                <span className="font-mono text-[10.5px] px-1.5 py-[1px] rounded bg-[#1F8A5B]/20 text-[#5FB585]">{label.match(/\d{3}$/)?.[0]}</span>
               )}
             </p>
             <div className="overflow-x-auto px-4 pb-4 pt-1.5" tabIndex={0}>
               <pre className="code text-[11.5px] sm:text-[13px]" style={{ color: "#5FB585" }}>
-                <code>{response}</code>
+                <code>{shownResponse}</code>
               </pre>
             </div>
           </div>

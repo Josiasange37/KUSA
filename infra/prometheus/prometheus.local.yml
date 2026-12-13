@@ -1,0 +1,13 @@
+# Prometheus for local development (processes started by infra/dev.sh).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: kusa-api            # django-prometheus + KUSA payment metrics
+    metrics_path: /metrics
+    static_configs: [{ targets: ["127.0.0.1:8000"] }]
+  - job_name: celery              # celery-exporter: tasks, queues, workers
+    static_configs: [{ targets: ["127.0.0.1:9808"] }]
+  - job_name: prometheus
+    static_configs: [{ targets: ["127.0.0.1:9090"] }]

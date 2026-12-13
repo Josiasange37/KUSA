@@ -220,7 +220,7 @@ export const FAQ:{ q: string; a: string }[] = [
   },
   {
     q: "Combien ça coûte ?",
-    a: "Compte, sandbox et liens de paiement sont gratuits. Une commission s'applique sur les paiements réussis uniquement ; le taux vous est donné à l'ouverture.",
+    a: "Compte, sandbox et liens de paiement sont gratuits. Une commission s'applique sur les paiements réussis uniquement : 1 % en boutique, 1,5 % en ligne et par lien de paiement, TTC.",
   },
   {
     q: "Comment suivre mes paiements ?",

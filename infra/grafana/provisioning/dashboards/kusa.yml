@@ -1,0 +1,8 @@
+apiVersion: 1
+providers:
+  - name: KUSA
+    folder: KUSA
+    type: file
+    disableDeletion: true
+    options:
+      path: ${GRAFANA_DASHBOARDS_DIR}

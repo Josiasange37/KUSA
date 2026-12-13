@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { signOut } from "@/app/actions";
 import { ThemeToggle } from "@/components/kusa/theme";
+import { ApplicationSwitcher } from "@/components/dashboard/ApplicationSwitcher";
+import type { ApplicationSummary } from "@/lib/dashboard";
 
 type NavItem = { href: string; label: string; short?: string; icon: React.ReactNode };
 
@@ -20,6 +22,7 @@ export const NAV: NavItem[] = [
   { href: "/tableau-de-bord/transactions", label: "Transactions", short: "Paiements", icon: I(<path d="M4 7h13l-3-3M20 17H7l3 3" />) },
   { href: "/tableau-de-bord/encaisser", label: "Encaisser", icon: I(<path d="M12 5v14M5 12h14" />) },
   { href: "/tableau-de-bord/liens", label: "Liens de paiement", short: "Liens", icon: I(<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />) },
+  { href: "/tableau-de-bord/applications", label: "Applications", short: "Apps", icon: I(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 9h6M9 13h6M9 17h3" /></>) },
   { href: "/tableau-de-bord/reversements", label: "Reversements", icon: I(<path d="M4 9h16M4 9l2-4h12l2 4M5 9v10h14V9M9 13h6" />) },
   { href: "/tableau-de-bord/developpeurs", label: "Développeurs", icon: I(<path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />) },
   { href: "/tableau-de-bord/parametres", label: "Paramètres", icon: I(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>) },
@@ -38,7 +41,19 @@ function initials(s: string) {
   );
 }
 
-export function Shell({ user, children }: { user: { name: string; business: string; type: string; email: string }; children: React.ReactNode }) {
+export function Shell({
+  user,
+  children,
+  applications = [],
+  activeApplicationId = null,
+  demo = false,
+}: {
+  user: { name: string; business: string; type: string; email: string };
+  children: React.ReactNode;
+  applications?: ApplicationSummary[];
+  activeApplicationId?: string | null;
+  demo?: boolean;
+}) {
   const pathname = usePathname();
   const [more, setMore] = useState(false);
   const active = (href: string) => (href === "/tableau-de-bord" ? pathname === href : pathname.startsWith(href));
@@ -60,7 +75,11 @@ export function Shell({ user, children }: { user: { name: string; business: stri
     <Link href="/tableau-de-bord" className="flex items-center gap-2.5" aria-label="KUSA, vue d'ensemble">
       <Image src="/images/kusa-logo-icon.png" alt="" width={36} height={33} priority />
       <span className="font-jura font-bold text-[22px] leading-none tracking-[-0.04em] text-forest">kusa</span>
-      <span className="font-mono text-[10px] leading-none px-1.5 py-1 rounded-[5px] bg-warn-bg text-warn-ink">DÉMO</span>
+      {demo ? (
+        <span className="font-mono text-[10px] leading-none px-1.5 py-1 rounded-[5px] bg-warn-bg text-warn-ink">DÉMO</span>
+      ) : activeApplicationId ? (
+        <span className="font-mono text-[10px] leading-none px-1.5 py-1 rounded-[5px] bg-wait-bg text-wait">TEST</span>
+      ) : null}
     </Link>
   );
 
@@ -80,6 +99,7 @@ export function Shell({ user, children }: { user: { name: string; business: stri
       <aside className="hidden lg:flex flex-col sticky top-0 h-[100svh] border-r border-line bg-surface">
         <div className="px-5 pt-6 pb-5">{brand}</div>
         <div className="mx-4 mb-4 p-3 rounded-[14px] bg-surface-2">{merchant}</div>
+        {!demo && <div className="mx-4 mb-4"><ApplicationSwitcher applications={applications} activeId={activeApplicationId} /></div>}
         <nav aria-label="Espace marchand" className="flex-1 overflow-y-auto px-3">
           <ul className="flex flex-col gap-0.5">
             {NAV.map((n) => {
@@ -141,6 +161,8 @@ export function Shell({ user, children }: { user: { name: string; business: stri
           </div>
         </header>
 
+        {!demo && <div className="lg:hidden px-4 pt-3"><ApplicationSwitcher applications={applications} activeId={activeApplicationId} /></div>}
+
         {/* In-development notice: always visible, never dismissable */}
         <div role="note" className="bg-warn-bg border-b border-line">
           <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 py-2.5 flex items-start sm:items-center gap-3">
@@ -151,11 +173,12 @@ export function Shell({ user, children }: { user: { name: string; business: stri
               </svg>
             </span>
             <p className="font-inter text-[13px] sm:text-[13.5px] leading-[150%] text-warn-ink">
-              <strong className="font-semibold">Espace marchand en cours de développement.</strong> Vous visitez une démo : les chiffres sont fictifs et
-              aucun paiement réel n&apos;est traité.{" "}
-              <Link href="/contact?objet=Ouvrir%20un%20compte" className="underline underline-offset-2 font-medium whitespace-nowrap">
-                Être prévenu du lancement
-              </Link>
+              {demo ? (
+                <><strong className="font-semibold">Espace marchand en mode démo.</strong> Les chiffres sont fictifs et aucun paiement réel n&apos;est traité.{" "}
+                  <Link href="/contact?objet=Ouvrir%20un%20compte" className="underline underline-offset-2 font-medium whitespace-nowrap">Être prévenu du lancement</Link></>
+              ) : (
+                <><strong className="font-semibold">Environnement de test.</strong> Vos applications, clés de test et liens sont enregistrés. Les paiements réels attendent l&apos;activation des partenaires KUSA.</>
+              )}
             </p>
           </div>
         </div>

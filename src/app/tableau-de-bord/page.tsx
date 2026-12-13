@@ -14,7 +14,7 @@ const QUICK = [
 ];
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ bienvenue?: string }> }) {
-  const { user, data } = await getDashboard();
+  const { user, data, activeApplication } = await getDashboard();
   const { kpi } = data;
   const welcome = (await searchParams).bienvenue === "1";
   const first = user.name.split(" ")[0];
@@ -25,9 +25,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const steps = [
     { label: "Compte créé", done: true },
     { label: "Activité renseignée", done: user.business !== "Votre activité" },
-    { label: "Pièces justificatives (RCCM, CNI)", done: false, href: "/tableau-de-bord/parametres" },
-    { label: "Premier encaissement test", done: false, href: "/tableau-de-bord/encaisser" },
-    { label: "Vérification par l'équipe KUSA", done: false },
+    { label: "Application créée", done: Boolean(activeApplication), href: "/tableau-de-bord/applications" },
+    { label: "Vérification de l'activité", done: false, href: "/tableau-de-bord/parametres" },
+    { label: "Activation des partenaires de paiement", done: false },
   ];
   const doneCount = steps.filter((s) => s.done).length;
 
@@ -49,11 +49,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               </span>
               <div>
                 <p className="font-junge text-[22px] sm:text-[26px] leading-tight text-[#F3F4F1]">Bienvenue chez KUSA, {first}.</p>
-                <p className="font-inter text-[14px] text-[#A9BDBA] mt-1">Votre espace marchand est prêt. Faites un premier encaissement test pour découvrir le parcours.</p>
+                <p className="font-inter text-[14px] text-[#A9BDBA] mt-1">Votre compte marchand est prêt. Créez une application pour isoler ses clés de test, liens et transactions.</p>
               </div>
             </div>
-            <Link href="/tableau-de-bord/encaisser" className="self-start sm:self-auto inline-flex items-center h-[44px] px-5 rounded-full bg-gold text-on-gold font-jura font-bold text-[14px] whitespace-nowrap">
-              Faire un test
+            <Link href="/tableau-de-bord/applications" className="self-start sm:self-auto inline-flex items-center h-[44px] px-5 rounded-full bg-gold text-on-gold font-jura font-bold text-[14px] whitespace-nowrap">
+              Créer une application
             </Link>
           </div>
         </div>

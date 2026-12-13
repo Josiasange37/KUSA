@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
+import { useTr } from "@/components/kusa/LangProvider";
 
 /* Live preview shared between the sign-up questions and the brand panel. */
 export type Preview = {
@@ -58,6 +59,7 @@ function RotatingLine({ phrases }: { phrases: [string, string][] }) {
 }
 
 function PaymentCard({ amount, method }: { amount: string; method: string }) {
+  const tr = useTr();
   return (
     <div className="auth-rise w-[250px] rounded-[16px] bg-surface p-4 border border-line shadow-[0_24px_50px_-18px_rgba(0,0,0,0.35)]">
       <div className="flex items-center gap-3">
@@ -65,7 +67,7 @@ function PaymentCard({ amount, method }: { amount: string; method: string }) {
           <Tick />
         </span>
         <span className="flex flex-col">
-          <span className="font-jura font-bold text-[13px] text-slate">Paiement reçu</span>
+          <span className="font-jura font-bold text-[13px] text-slate">{tr("Paiement reçu", "Payment received")}</span>
           <span className="font-roboto font-bold text-[19px] text-forest leading-tight">{amount}</span>
         </span>
       </div>
@@ -79,7 +81,8 @@ function PaymentCard({ amount, method }: { amount: string; method: string }) {
 
 /* The merchant account building itself as the visitor answers */
 function MerchantCard({ p }: { p: Preview }) {
-  const biz = p.business?.trim() || "Votre activité";
+  const tr = useTr();
+  const biz = p.business?.trim() || tr("Votre activité", "Your business");
   const initials =
     (p.business?.trim() || p.name?.trim() || "K")
       .split(/\s+/)
@@ -87,12 +90,16 @@ function MerchantCard({ p }: { p: Preview }) {
       .map((w) => w[0]?.toUpperCase())
       .join("") || "K";
   const rows: { k: string; v?: string; on: boolean }[] = [
-    { k: "Responsable", v: p.name, on: Boolean(p.name?.trim()) },
-    { k: "Téléphone", v: p.phone ? `+237 ${p.phone}` : undefined, on: Boolean(p.phone?.trim()) },
+    { k: tr("Responsable", "Owner"), v: p.name, on: Boolean(p.name?.trim()) },
+    { k: tr("Téléphone", "Phone"), v: p.phone ? `+237 ${p.phone}` : undefined, on: Boolean(p.phone?.trim()) },
     { k: "Email", v: p.email, on: Boolean(p.email?.trim()) },
-    { k: "Sécurité", v: p.secure ? "Mot de passe fort" : undefined, on: Boolean(p.secure) },
+    { k: tr("Sécurité", "Security"), v: p.secure ? tr("Mot de passe fort", "Strong password") : undefined, on: Boolean(p.secure) },
   ];
-  const status = p.done ? "Compte créé" : p.ready ? "Prêt à encaisser" : "En préparation";
+  const status = p.done
+    ? tr("Compte créé", "Account created")
+    : p.ready
+      ? tr("Prêt à encaisser", "Ready to get paid")
+      : tr("En préparation", "Being set up");
 
   return (
     <div className="auth-rise w-[320px] rounded-[20px] bg-surface border border-line shadow-[0_30px_60px_-20px_rgba(0,0,0,0.4)] overflow-hidden">
@@ -100,14 +107,14 @@ function MerchantCard({ p }: { p: Preview }) {
         <span className="absolute top-0 right-0 w-[56px] h-[54px] overflow-hidden rounded-tr-[20px]" aria-hidden="true">
           <Image src="/images/product-pattern-motif.png" alt="" width={112} height={108} className="w-full h-full object-cover" />
         </span>
-        <p className="font-jura font-bold text-[12px] text-slate">Espace marchand KUSA</p>
+        <p className="font-jura font-bold text-[12px] text-slate">{tr("Espace marchand KUSA", "KUSA merchant account")}</p>
         <div className="mt-3 flex items-center gap-3">
           <span key={initials} className="pop w-11 h-11 rounded-[12px] bg-gold text-on-gold flex items-center justify-center font-jura font-bold text-[16px] flex-none">
             {initials}
           </span>
           <span className="flex flex-col min-w-0">
             <span className={`font-roboto font-bold text-[18px] leading-tight truncate transition-colors ${p.business?.trim() ? "text-forest" : "text-slate"}`}>{biz}</span>
-            <span className="font-jura font-bold text-[13px] text-slate truncate">{p.type || "Type d'activité"}</span>
+            <span className="font-jura font-bold text-[13px] text-slate truncate">{p.type || tr("Type d'activité", "Type of business")}</span>
           </span>
         </div>
       </div>
@@ -152,6 +159,7 @@ export function AuthFrame({
   phrases: [string, string][];
   card: { amount: string; method: string };
 }) {
+  const tr = useTr();
   const [preview, setPreview] = useState<Preview | null>(null);
 
   return (
@@ -159,8 +167,8 @@ export function AuthFrame({
       <div className="min-h-[100svh] grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] bg-cream">
         <div className="relative flex flex-col min-h-[100svh]">
           <header className="px-5 sm:px-10 lg:px-14 pt-5 sm:pt-7">
-            <Link href="/" className="inline-flex items-center gap-2.5 group" aria-label="KUSA, retour à l'accueil">
-              <Image src="/images/kusa-logo-icon.png" alt="" width={41} height={38} priority className="transition-transform duration-300 group-hover:rotate-6" />
+            <Link href="/" className="inline-flex items-center gap-2.5 group" aria-label={tr("KUSA, retour à l'accueil", "KUSA, back to home")}>
+              <Image src="/images/kusa-logo-icon.png" alt="" width={41} height={38} priority className="object-contain" />
               <span className="font-jura font-bold text-[24px] leading-none tracking-[-0.04em] text-forest">kusa</span>
             </Link>
           </header>

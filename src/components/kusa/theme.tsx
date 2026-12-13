@@ -4,9 +4,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { THEME_KEY as KEY } from "@/lib/theme-init";
+import { useTr } from "@/components/kusa/LangProvider";
 
-export function ThemeToggle({ className = "", bare = false }: { className?: string; bare?: boolean }) {
+export function ThemeToggle({
+  className = "",
+  bare = false,
+  soft = false,
+}: {
+  className?: string;
+  bare?: boolean;
+  /** Borderless tinted area, for the site bar */
+  soft?: boolean;
+}) {
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const tr = useTr();
 
   useEffect(() => {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
@@ -31,9 +42,9 @@ export function ThemeToggle({ className = "", bare = false }: { className?: stri
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Passer au thème clair" : "Passer au thème sombre"}
-      title={dark ? "Thème clair" : "Thème sombre"}
-      className={`relative w-[44px] h-[44px] flex-none rounded-[10px] flex items-center justify-center text-forest transition-all active:scale-95 ${bare ? "hover:bg-surface-2 active:bg-surface-2" : "border border-line-2 bg-surface hover:bg-surface-2"} ${className}`}
+      aria-label={dark ? tr("Passer au thème clair", "Switch to light theme") : tr("Passer au thème sombre", "Switch to dark theme")}
+      title={dark ? tr("Thème clair", "Light theme") : tr("Thème sombre", "Dark theme")}
+      className={`relative w-[44px] h-[44px] flex-none rounded-[10px] flex items-center justify-center text-forest transition-all active:scale-95 ${bare ? "hover:bg-surface-2 active:bg-surface-2" : soft ? "bg-forest/[0.05] hover:bg-forest/[0.09]" : "border border-line-2 bg-surface hover:bg-surface-2"} ${className}`}
     >
       <svg
         width="18"

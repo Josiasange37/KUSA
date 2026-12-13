@@ -1,0 +1,117 @@
+# KUSA stack. Copy infra/.env.example to infra/.env and fill in the secrets.
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
+# Services: PostgreSQL (primary database), Redis with AOF (cache + broker),
+# Django API, Celery workers split by queue, beat, Flower, celery-exporter,
+# Prometheus and Grafana.
+
+x-backend: &backend
+  build: ../backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://kusa:${POSTGRES_PASSWORD}@postgres:5432/kusa
+    REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kusa
+      POSTGRES_DB: kusa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kusa -d kusa"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+
+  api:
+    <<: *backend
+    # Standard WSGI Django on Granian (Rust HTTP server). The image's CMD holds
+    # the flags: 1 worker (single metrics registry), 8 blocking threads.
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports: ["127.0.0.1:8000:8000"]
+
+  # Payment initiation, provider callbacks and status polling: never queued behind slow work.
+  worker-high:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "kusa.high_priority", "-n", "high@%h", "-c", "4", "-l", "info"]
+
+  # Emails, reconciliation sweeps, reports and housekeeping.
+  worker-default:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "kusa.default,kusa.low_priority", "-n", "default@%h", "-c", "2", "-l", "info"]
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+
+  flower:
+    <<: *backend
+    command: ["celery", "-A", "config", "flower", "--port=5555", "--basic-auth=${FLOWER_USER:?set FLOWER_USER}:${FLOWER_PASSWORD:?set FLOWER_PASSWORD}"]
+    ports: ["127.0.0.1:5555:5555"]
+
+  celery-exporter:
+    image: danihodovic/celery-exporter:0.10.4
+    environment:
+      CE_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+    depends_on:
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ./prometheus/prometheus.docker.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/metrics_token:/etc/prometheus/metrics_token:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      PROMETHEUS_URL: http://prometheus:9090
+      GRAFANA_DASHBOARDS_DIR: /var/lib/grafana/dashboards
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

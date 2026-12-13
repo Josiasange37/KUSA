@@ -91,6 +91,7 @@ export const CHANNEL_VAR: Record<Channel, string> = {
   orange_money: "var(--color-ch-orange)",
   mtn_momo: "var(--color-ch-mtn)",
   card: "var(--color-ch-card)",
+  paypal: "var(--color-ch-paypal)",
 };
 
 export function ChannelTag({ channel, label }: { channel: Channel; label: string }) {

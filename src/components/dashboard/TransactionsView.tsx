@@ -18,7 +18,7 @@ const PERIODS = [
 ];
 const chLabel = (c: Channel) => CHANNELS.find((x) => x.key === c)?.label ?? c;
 
-export function TransactionsView({ txs, now }: { txs: Tx[]; now: string }) {
+export function TransactionsView({ txs, now, demo = false }: { txs: Tx[]; now: string; demo?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -193,12 +193,12 @@ export function TransactionsView({ txs, now }: { txs: Tx[]; now: string }) {
         </div>
       )}
 
-      {open && <TxDetail tx={open} onClose={() => setOpen(null)} />}
+      {open && <TxDetail tx={open} onClose={() => setOpen(null)} demo={demo} />}
     </>
   );
 }
 
-function TxDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
+function TxDetail({ tx, onClose, demo }: { tx: Tx; onClose: () => void; demo: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.body.style.overflow = "hidden";
@@ -210,9 +210,9 @@ function TxDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
   }, [onClose]);
 
   const created = new Date(tx.at).getTime();
-  const steps = [
+  const demoSteps = [
     { label: "Paiement créé", at: new Date(created - 40_000).toISOString(), done: true },
-    { label: tx.channel === "card" ? "Client redirigé vers la page carte" : "Demande envoyée sur le téléphone du client", at: new Date(created - 30_000).toISOString(), done: true },
+    { label: tx.channel === "card" ? "Client redirigé vers la page carte" : tx.channel === "paypal" ? "Client redirigé vers PayPal" : "Demande envoyée sur le téléphone du client", at: new Date(created - 30_000).toISOString(), done: true },
     {
       label: tx.status === "success" ? "Validé par le client" : tx.status === "failed" ? "Refusé ou expiré" : "En attente de validation",
       at: tx.at,
@@ -220,6 +220,19 @@ function TxDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
     },
     { label: tx.status === "success" ? "Webhook payment.succeeded envoyé" : tx.status === "failed" ? "Webhook payment.failed envoyé" : "Webhook à venir", at: new Date(created + 1200).toISOString(), done: tx.status !== "pending" },
   ];
+  const steps = demo
+    ? demoSteps
+    : (tx.events ?? []).map((event) => ({
+        label: event.toStatus === "success"
+          ? "Paiement confirmé"
+          : event.toStatus === "failed"
+            ? "Paiement échoué"
+            : event.toStatus === "pending"
+              ? "Paiement créé"
+              : event.eventType,
+        at: event.at,
+        done: true,
+      }));
   const rows: [string, React.ReactNode][] = [
     ["Montant", fmtXAF(tx.amount)],
     ["Moyen", chLabel(tx.channel)],
@@ -262,23 +275,27 @@ function TxDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
 
           <div>
             <h3 className="font-jura font-bold text-[14px] text-forest mb-3">Chronologie</h3>
-            <ol className="flex flex-col">
-              {steps.map((s, i) => (
-                <li key={s.label} className="relative flex gap-3 pb-4 last:pb-0">
-                  {i < steps.length - 1 && <span className="absolute left-[9px] top-5 bottom-0 w-px bg-line-2" aria-hidden="true" />}
-                  <span className={`relative mt-0.5 w-[19px] h-[19px] flex-none rounded-full border-2 ${s.done ? "bg-ok border-ok" : "bg-surface border-line-2"}`} aria-hidden="true" />
-                  <span className="flex-1 min-w-0">
-                    <span className={`block font-inter text-[14px] ${s.done ? "text-forest" : "text-slate"}`}>{s.label}</span>
-                    {s.done && <span className="block font-inter text-[12.5px] text-slate tabular-nums">{fmtDate(s.at, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {steps.length ? (
+              <ol className="flex flex-col">
+                {steps.map((s, i) => (
+                  <li key={`${s.label}-${s.at}`} className="relative flex gap-3 pb-4 last:pb-0">
+                    {i < steps.length - 1 && <span className="absolute left-[9px] top-5 bottom-0 w-px bg-line-2" aria-hidden="true" />}
+                    <span className={`relative mt-0.5 w-[19px] h-[19px] flex-none rounded-full border-2 ${s.done ? "bg-ok border-ok" : "bg-surface border-line-2"}`} aria-hidden="true" />
+                    <span className="flex-1 min-w-0">
+                      <span className={`block font-inter text-[14px] ${s.done ? "text-forest" : "text-slate"}`}>{s.label}</span>
+                      {s.done && <span className="block font-inter text-[12.5px] text-slate tabular-nums">{fmtDate(s.at, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="font-inter text-[13px] text-slate">Aucun événement de paiement n&apos;est encore enregistré.</p>
+            )}
           </div>
 
-          <p className="font-inter text-[12.5px] leading-[150%] text-slate">
+          {demo && <p className="font-inter text-[12.5px] leading-[150%] text-slate">
             Données de démonstration. Dans la version finale, ce détail reprendra exactement la réponse de <code className="font-mono">GET /v1/payments/{"{id}"}</code>.
-          </p>
+          </p>}
         </div>
       </div>
     </div>

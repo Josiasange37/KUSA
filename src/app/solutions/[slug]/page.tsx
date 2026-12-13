@@ -3,10 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SOLUTIONS } from "@/lib/content";
+import { solutionsFor } from "@/lib/content-i18n";
+import { getLang, getTr } from "@/lib/i18n-server";
 import { CREATE_LINK, CREATE_LINK_RESPONSE, CREATE_PAYMENT, CREATE_PAYMENT_RESPONSE } from "@/lib/dev";
 import { PageHeader, PillLink } from "@/components/kusa/PageHeader";
 import { CodeWindow } from "@/components/kusa/CodeWindow";
-import { Arrow, FinalCta, Label } from "@/components/kusa/home";
+import { Arrow, FinalCta } from "@/components/kusa/home";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export function generateStaticParams() {
@@ -15,24 +17,27 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = SOLUTIONS.find((x) => x.slug === slug);
+  const s = solutionsFor(await getLang()).find((x) => x.slug === slug);
   if (!s) return {};
   return { title: s.name, description: s.intro };
 }
 
 export default async function SolutionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const s = SOLUTIONS.find((x) => x.slug === slug);
+  const lang = await getLang();
+  const tr = await getTr();
+  const solutions = solutionsFor(lang);
+  const s = solutions.find((x) => x.slug === slug);
   if (!s) notFound();
-  const others = SOLUTIONS.filter((x) => x.slug !== s.slug);
+  const others = solutions.filter((x) => x.slug !== s.slug);
   const isApi = s.slug === "paiement-en-ligne";
   const isLinks = s.slug === "liens-de-paiement";
 
   const facts = [
-    { k: "Pour qui", v: s.forWho },
-    { k: "Ce qu'il faut", v: s.needs },
-    { k: "Où paie le client", v: s.where },
-    { k: "Mise en place", v: s.setup },
+    { k: tr("Pour qui", "Who it's for"), v: s.forWho },
+    { k: tr("Ce qu'il faut", "What you need"), v: s.needs },
+    { k: tr("Où paie le client", "Where the customer pays"), v: s.where },
+    { k: tr("Mise en place", "Setup"), v: s.setup },
   ];
 
   return (
@@ -50,20 +55,20 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         image={{ src: s.image.src, alt: s.image.alt }}
       >
         <div className="flex flex-col sm:flex-row gap-3.5">
-          <PillLink href="/inscription">Ouvrir un compte</PillLink>
+          <PillLink href="/inscription">{tr("Ouvrir un compte", "Open an account")}</PillLink>
           {isApi ? (
             <PillLink href="/developpeurs" variant="secondary">
-              Voir la documentation
+              {tr("Voir la documentation", "View the documentation")}
             </PillLink>
           ) : (
             <PillLink href={`/contact?objet=${encodeURIComponent("Demander une démo")}`} variant="secondary">
-              Demander une démo
+              {tr("Demander une démo", "Request a demo")}
             </PillLink>
           )}
         </div>
       </PageHeader>
 
-      <section aria-label="En bref" className="w-full bg-surface border-y border-line-2">
+      <section aria-label={tr("En bref", "At a glance")} className="w-full bg-surface border-y border-line-2">
         <dl className="mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {facts.map((f) => (
             <div key={f.k} className="flex flex-col gap-1">
@@ -77,9 +82,8 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
       <section aria-labelledby="etapes-h" className="bg-cream py-16 sm:py-20 lg:py-[96px]">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 flex flex-col gap-10">
           <div className="flex flex-col gap-3 max-w-[560px]">
-            <Label>Comment ça marche</Label>
             <h2 id="etapes-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-              En quatre étapes
+              {tr("En quatre étapes", "In four steps")}
             </h2>
           </div>
           <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -102,17 +106,24 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         <section aria-labelledby="api-h" className="dev-band w-full">
           <div className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-10 lg:gap-14 items-center">
             <div className="flex flex-col gap-4">
-              <Label dark>Développeurs</Label>
               <h2 id="api-h" className="font-jura font-bold text-[28px] sm:text-[32px] leading-[115%] text-[#F0F2F2]">
-                {isApi ? "Un appel, tous les moyens de paiement" : "Des liens générés par votre logiciel"}
+                {isApi
+                  ? tr("Un appel, tous les moyens de paiement", "One call, every payment method")
+                  : tr("Des liens générés par votre logiciel", "Links generated by your software")}
               </h2>
               <p className="font-roboto font-light text-[15px] leading-[155%] text-[#A1AFBA] max-w-[460px]">
                 {isApi
-                  ? "Le même endpoint pour Orange Money, MTN MoMo et les cartes. Vous recevez un statut normalisé par webhook signé."
-                  : "Créez les liens depuis votre espace sans code, ou par API pour les joindre automatiquement à une facture ou une réservation."}
+                  ? tr(
+                      "Le même endpoint pour Orange Money, MTN MoMo et les cartes. Vous recevez un statut normalisé par webhook signé.",
+                      "The same endpoint for Orange Money, MTN MoMo and cards. You get a standard status through a signed webhook."
+                    )
+                  : tr(
+                      "Créez les liens depuis votre espace sans code, ou par API pour les joindre automatiquement à une facture ou une réservation.",
+                      "Create links from your dashboard with no code, or through the API to attach them automatically to an invoice or a booking."
+                    )}
               </p>
               <Link href="/developpeurs" className="group self-start inline-flex items-center gap-2 h-[44px] px-5 rounded-full bg-gold text-on-gold font-jura font-bold text-[14px] transition-all hover:brightness-105 active:scale-95">
-                Lire la documentation
+                {tr("Lire la documentation", "Read the documentation")}
                 <Arrow />
               </Link>
             </div>
@@ -121,7 +132,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
                 title={isApi ? "POST /v1/payments" : "POST /v1/payment-links"}
                 samples={isApi ? CREATE_PAYMENT : CREATE_LINK}
                 response={isApi ? CREATE_PAYMENT_RESPONSE : CREATE_LINK_RESPONSE}
-                responseLabel="Réponse 201"
+                responseLabel={tr("Réponse 201", "Response 201")}
               />
             </div>
           </div>
@@ -139,7 +150,6 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
             </figure>
           </ScrollReveal>
           <div className="flex flex-col gap-4">
-            <Label>Cas d&apos;usage</Label>
             <h2 id="usages-h" className="font-junge text-[26px] sm:text-[32px] leading-[118%] text-forest">
               {s.band.line}
             </h2>
@@ -167,7 +177,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
       <section aria-labelledby="autres-h" className="bg-cream pt-16 sm:pt-20 pb-6">
         <div className="mx-auto max-w-[1000px] px-4 sm:px-8 xl:px-0 flex flex-col gap-5">
           <h2 id="autres-h" className="font-junge text-[24px] sm:text-[28px] text-forest">
-            Les autres façons d&apos;encaisser
+            {tr("Les autres façons d'encaisser", "Other ways to get paid")}
           </h2>
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {others.map((o) => (

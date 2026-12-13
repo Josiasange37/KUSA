@@ -1,12 +1,10 @@
-/* Demo data for the merchant dashboard.
-   Everything is derived from one generated list of transactions, so every
-   total, rate, chart and payout on screen adds up. The generator is seeded
-   from the merchant's business name: same merchant, same numbers.
-   Replace getDemoDashboard() with real API calls when the back end exists. */
+/* Demo-only dashboard data. Real sessions use the Django API records
+   assembled in src/lib/dashboard-data.ts. */
 
-export type Channel = "orange_money" | "mtn_momo" | "card";
+export type Channel = "orange_money" | "mtn_momo" | "card" | "paypal";
 export type TxStatus = "success" | "pending" | "failed";
 export type Source = "boutique" | "lien" | "en_ligne";
+export type TxEvent = { eventType: string; fromStatus: string | null; toStatus: string | null; at: string };
 
 export type Tx = {
   id: string;
@@ -18,6 +16,7 @@ export type Tx = {
   source: Source;
   label: string;
   customer: string; // masked
+  events?: TxEvent[];
 };
 
 export type PayLink = {
@@ -40,12 +39,13 @@ export type Payout = {
   count: number;
 };
 
-export type DayPoint = { day: string; orange_money: number; mtn_momo: number; card: number; total: number };
+export type DayPoint = { day: string; orange_money: number; mtn_momo: number; card: number; paypal: number; total: number };
 
 export const CHANNELS: { key: Channel; label: string; short: string }[] = [
   { key: "orange_money", label: "Orange Money", short: "Orange" },
   { key: "mtn_momo", label: "MTN MoMo", short: "MTN" },
   { key: "card", label: "Carte bancaire", short: "Carte" },
+  { key: "paypal", label: "PayPal", short: "PayPal" },
 ];
 
 export const SOURCES: Record<Source, string> = {
@@ -197,9 +197,9 @@ export function getDemoDashboard(seedKey: string, type: string, phone: string, n
   for (let d = 13; d >= 0; d--) {
     const k = dayKey(new Date(nowMs - d * DAY));
     const list = ok.filter(byDay(k));
-    const pt: DayPoint = { day: `${k}T12:00:00+01:00`, orange_money: 0, mtn_momo: 0, card: 0, total: 0 };
+    const pt: DayPoint = { day: `${k}T12:00:00+01:00`, orange_money: 0, mtn_momo: 0, card: 0, paypal: 0, total: 0 };
     for (const t of list) pt[t.channel] += t.amount;
-    pt.total = pt.orange_money + pt.mtn_momo + pt.card;
+    pt.total = pt.orange_money + pt.mtn_momo + pt.card + pt.paypal;
     series.push(pt);
   }
 

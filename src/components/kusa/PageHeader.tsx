@@ -1,31 +1,35 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Label } from "@/components/kusa/home";
 
 /* Inner-page opening in the hero's language: cream ground, Junge title,
    Jura copy, woven geometry on the right (or a picture when one fits). */
 export function PageHeader({
-  label,
   title,
   intro,
   children,
   image,
+  cutout,
 }: {
-  label: string;
+  /** Kept for callers; eyebrow labels are no longer shown. */
+  label?: string;
   title: React.ReactNode;
   intro: string;
   children?: React.ReactNode;
   image?: { src: string; alt: string; position?: string };
+  /** A transparent cut-out that stands on the bottom edge of a full-screen hero. */
+  cutout?: { src: string; alt: string; width: number; height: number };
 }) {
+  const full = Boolean(cutout);
   return (
-    <section className="relative bg-cream overflow-hidden w-full">
+    <section className={`relative bg-cream overflow-hidden w-full ${full ? "vh-safe flex flex-col" : ""}`}>
       <div className="hidden md:block absolute top-0 right-0 bottom-0 w-[42%] woven pointer-events-none select-none" aria-hidden="true" />
-      <div className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-8 xl:px-0 py-14 sm:py-20 lg:py-24 grid grid-cols-1 md:grid-cols-[1fr_auto] items-center gap-10">
-        <div className="flex flex-col items-start gap-5 sm:gap-6 max-w-[620px]">
-          <ScrollReveal direction="down" delay={40} distance={15}>
-            <Label>{label}</Label>
-          </ScrollReveal>
+      <div
+        className={`relative z-10 mx-auto w-full max-w-[1200px] px-4 sm:px-8 xl:px-0 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-10 ${
+          full ? "flex-1 items-stretch pt-10 sm:pt-16 md:pt-0 gap-6" : "items-center py-14 sm:py-20 lg:py-24"
+        }`}
+      >
+        <div className={`flex flex-col items-start gap-5 sm:gap-6 max-w-[620px] ${full ? "self-center md:py-16" : ""}`}>
           <ScrollReveal direction="up" delay={80} distance={24}>
             <h1 className="font-junge text-[34px] xs:text-[40px] sm:text-[52px] lg:text-[58px] leading-[110%] tracking-[-0.02em] text-forest">
               {title}
@@ -40,6 +44,20 @@ export function PageHeader({
             </ScrollReveal>
           )}
         </div>
+        {cutout && (
+          <ScrollReveal direction="up" delay={160} distance={30} duration={900} className="self-end flex justify-center md:justify-end">
+            <Image
+              src={cutout.src}
+              alt={cutout.alt}
+              width={cutout.width}
+              height={cutout.height}
+              priority
+              quality={92}
+              sizes="(max-width: 768px) 92vw, 620px"
+              className="block w-auto max-w-full h-[min(44svh,380px)] md:h-[min(80svh,560px)] lg:h-[min(84svh,720px)] select-none"
+            />
+          </ScrollReveal>
+        )}
         {image && (
           <ScrollReveal direction="left" delay={200} distance={30} duration={800}>
             <div className="relative w-full md:w-[360px] lg:w-[440px] aspect-[4/3] md:aspect-[4/5] overflow-hidden rounded-[22px] shadow-sm">

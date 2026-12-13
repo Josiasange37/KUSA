@@ -1,10 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { fmtDay, fmtXAF, type PayLink } from "@/lib/demo-data";
+import { api } from "@/lib/backend/client";
+import { toPayLink, type DjangoPaymentLink } from "@/lib/backend/types";
 
-export function LinksManager({ initial, business }: { initial: PayLink[]; business: string }) {
+const ERRORS: Record<string, string> = {
+  validation_error: "Vérifiez le motif (3 à 120 caractères) et le montant (au moins 100 XAF).",
+  forbidden: "Votre rôle ne permet pas de gérer les liens de paiement.",
+  application_inactive: "Cette application n'est plus active.",
+  payment_link_expired: "Ce lien a expiré : il ne peut pas être réactivé.",
+  not_found: "Ce lien n'existe plus dans cette application.",
+  rate_limited: "Trop de tentatives. Patientez une minute puis réessayez.",
+};
+
+export function LinksManager({
+  initial,
+  business,
+  applicationId,
+  demo = false,
+}: {
+  initial: PayLink[];
+  business: string;
+  applicationId: string | null;
+  demo?: boolean;
+}) {
+  const linksPath = `/applications/${encodeURIComponent(applicationId ?? "")}/payment-links`;
+  const router = useRouter();
   const params = useSearchParams();
   const [links, setLinks] = useState(initial);
   const [creating, setCreating] = useState(params.get("nouveau") === "1");
@@ -12,38 +35,67 @@ export function LinksManager({ initial, business }: { initial: PayLink[]; busine
   const [fixed, setFixed] = useState(true);
   const [amount, setAmount] = useState("");
   const [err, setErr] = useState<{ label?: string; amount?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const labelRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setLinks(initial), [initial]);
 
   useEffect(() => {
     if (creating) labelRef.current?.focus();
   }, [creating]);
 
-  const create = (e: React.FormEvent) => {
+  const create = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const n = Number(amount.replace(/\D/g, ""));
     const next: typeof err = {};
     if (label.trim().length < 3) next.label = "Donnez un motif d'au moins 3 caractères.";
     if (fixed && n < 100) next.amount = "Indiquez un montant d'au moins 100 XAF.";
     setErr(next);
     if (Object.keys(next).length) return;
-    const id = `plink_${Date.now().toString(36).toUpperCase().slice(-5)}`;
-    const link: PayLink = {
-      id,
-      label: label.trim(),
-      amount: fixed ? n : null,
-      url: `https://pay.kusa.africa/l/${id.slice(-5)}`,
-      status: "active",
-      paidCount: 0,
-      collected: 0,
-      createdAt: new Date().toISOString(),
-    };
+    setServerError(null);
+    setSaving(true);
+    let link: PayLink;
+    if (demo) {
+      const id = `plink_${Date.now().toString(36).toUpperCase().slice(-5)}`;
+      link = {
+        id,
+        label: label.trim(),
+        amount: fixed ? n : null,
+        url: `https://pay.kusa.africa/l/${id.slice(-5)}`,
+        status: "active",
+        paidCount: 0,
+        collected: 0,
+        createdAt: new Date().toISOString(),
+      };
+    } else {
+      try {
+        const result = await api<{ data: DjangoPaymentLink }>(linksPath, {
+          method: "POST",
+          body: { label: label.trim(), amount_xaf: fixed ? n : null },
+        });
+        if (!result.ok) {
+          setServerError(ERRORS[result.error.code] ?? "Le lien n'a pas pu être créé. Réessayez dans un instant.");
+          setSaving(false);
+          return;
+        }
+        link = toPayLink(result.data.data);
+      } catch {
+        setServerError("Le lien n'a pas pu être créé. Vérifiez votre connexion puis réessayez.");
+        setSaving(false);
+        return;
+      }
+    }
     setLinks((l) => [link, ...l]);
-    setFresh(id);
+    setFresh(link.id);
     setCreating(false);
     setLabel("");
     setAmount("");
+    setSaving(false);
+    if (!demo) router.refresh();
   };
 
   const copy = async (l: PayLink) => {
@@ -57,8 +109,35 @@ export function LinksManager({ initial, business }: { initial: PayLink[]; busine
   const wa = (l: PayLink) =>
     `https://wa.me/?text=${encodeURIComponent(`${business} vous envoie un lien de paiement${l.amount ? ` de ${fmtXAF(l.amount)}` : ""} : ${l.label}\n${l.url}`)}`;
 
+  const toggle = async (link: PayLink) => {
+    const nextStatus = link.status === "active" ? "disabled" : "active";
+    setServerError(null);
+    if (demo) {
+      setLinks((all) => all.map((item) => item.id === link.id ? { ...item, status: nextStatus } : item));
+      return;
+    }
+    const previous = links;
+    setLinks((all) => all.map((item) => item.id === link.id ? { ...item, status: nextStatus } : item));
+    try {
+      const result = await api<{ data: DjangoPaymentLink }>(`${linksPath}/${encodeURIComponent(link.id)}`, {
+        method: "PATCH",
+        body: { status: nextStatus },
+      });
+      if (!result.ok) {
+        setLinks(previous);
+        setServerError(ERRORS[result.error.code] ?? "Le statut du lien n'a pas pu être modifié. Réessayez dans un instant.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setLinks(previous);
+      setServerError("Le statut du lien n'a pas pu être modifié. Vérifiez votre connexion puis réessayez.");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
+      {serverError && <p role="alert" className="rounded-[12px] bg-err-bg border border-err-line px-4 py-3 font-inter text-[14px] text-err-ink">{serverError}</p>}
       {!creating ? (
         <button
           type="button"
@@ -119,8 +198,8 @@ export function LinksManager({ initial, business }: { initial: PayLink[]; busine
             <button type="button" onClick={() => { setCreating(false); setErr({}); }} className="h-[48px] px-5 rounded-full border border-line-2 font-jura font-bold text-[15px] text-forest hover:bg-surface-2">
               Annuler
             </button>
-            <button type="submit" className="h-[48px] px-6 rounded-full bg-brand text-white font-jura font-bold text-[15px] hover:brightness-110 active:scale-[0.98] transition-all">
-              Créer le lien
+            <button type="submit" disabled={saving} className="h-[48px] px-6 rounded-full bg-brand text-white font-jura font-bold text-[15px] hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-70">
+              {saving ? "Création…" : "Créer le lien"}
             </button>
           </div>
         </form>
@@ -141,7 +220,7 @@ export function LinksManager({ initial, business }: { initial: PayLink[]; busine
                 role="switch"
                 aria-checked={l.status === "active"}
                 aria-label={`Lien ${l.status === "active" ? "actif" : "désactivé"} : ${l.label}`}
-                onClick={() => setLinks((all) => all.map((x) => (x.id === l.id ? { ...x, status: x.status === "active" ? "disabled" : "active" } : x)))}
+                onClick={() => void toggle(l)}
                 className="flex-none flex items-center gap-2 h-[36px] font-jura font-bold text-[12.5px] text-slate"
               >
                 {l.status === "active" ? "Actif" : "Désactivé"}

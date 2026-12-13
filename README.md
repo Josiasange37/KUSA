@@ -1,57 +1,39 @@
-# KUSA — site et espace marchand
+# KUSA
 
-Agrégateur de paiement pour les commerces du Cameroun (Orange Money, MTN MoMo, cartes, en XAF).
-Architecture calquée sur la logique de jeko.africa, demandée par Freemo. Le contexte produit est dans [PRODUCT.md](PRODUCT.md).
+KUSA is a payment integration product for businesses in Cameroon and CEMAC. The repository contains a Next.js frontend at the root and a Django Ninja backend in [`backend/`](backend/).
 
-## Pages
+## Backend
 
-| Route | Rôle |
-| --- | --- |
-| `/` | Accueil : solutions comparées, démo de lien de paiement, secteurs, étapes, partenaires, tarifs, FAQ |
-| `/solutions/liens-de-paiement` · `/paiement-en-boutique` · `/paiement-en-ligne` | Une page par solution |
-| `/tarifs` | Formules Standard et Grands volumes |
-| `/a-propos` | Présentation et statut juridique |
-| `/contact` | **Contacter le service** : formulaire envoyé par email (Resend) à contact@kusa.cm. `?objet=Tarifs` pré-remplit l'objet |
-| `/inscription` | **Créer un compte avec email + mot de passe** (Supabase Auth) |
-| `/connexion` | Connexion, et `?oubli=1` pour le mot de passe oublié |
-| `/tableau-de-bord` | Espace marchand protégé par le middleware |
-| `/auth/confirm` | Retour des liens email Supabase (confirmation, réinitialisation) |
-
-## Mode démo (état actuel)
-
-L'inscription et la connexion sont **simulées** tant que le back-end marchand n'existe pas :
-
-- `src/lib/demo-session.ts` ouvre une session de démo (cookie httpOnly `kusa_demo`, sans mot de passe stocké).
-- `src/lib/demo-data.ts` génère des transactions fictives cohérentes (même marchand = mêmes chiffres) ; tous les totaux, graphiques et reversements en découlent.
-- `src/lib/dashboard.ts` est le point d'entrée unique des pages `/tableau-de-bord/*` : remplacer son contenu par l'utilisateur authentifié et les appels à l'API KUSA, sans toucher aux pages.
-- Un bandeau permanent indique dans l'espace marchand qu'il est en cours de développement.
-
-Pour revenir à une vraie authentification, Supabase reste câblé dans `src/lib/supabase.ts` et `src/app/auth/confirm`.
-
-## Démarrer
+The Django service owns merchant accounts, app-scoped test API keys, payment links, payment intents, transaction events, idempotency records and contact requests. Redis backs its cache, sessions and rate limits and is the Celery broker; Celery sends emails and runs periodic cleanup; django-prometheus serves `/metrics`; Sentry reports errors. Its API schema is at `/api/v1/docs` while the server is running.
 
 ```bash
-cp .env.example .env.local   # puis remplir les clés
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate
+granian --interface wsgi config.wsgi:application --host 127.0.0.1 --port 8000 --reload
+# second terminal
+celery -A config worker -B -Q kusa -l info
+```
+
+Local development uses SQLite. Set `DATABASE_URL` to a PostgreSQL URL for shared environments. Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CORS_ALLOWED_ORIGINS`, and `DJANGO_CSRF_TRUSTED_ORIGINS` for deployment.
+
+See [`backend/README.md`](backend/README.md) for endpoints, authentication, and API examples.
+
+## Frontend
+
+The Next.js site is at the repository root and uses the Django backend for sign-up, sign-in, password reset, the merchant dashboard, payment links, the public payment page and the contact form. It proxies `/api/v1` to Django, so Django's session cookie is first-party for the browser and its Server Components.
+
+```bash
 npm install
+echo "DJANGO_API_URL=http://127.0.0.1:8000" > .env.local
 npm run dev
 ```
 
-Sans clés, le site fonctionne : les formulaires affichent un message invitant à écrire à contact@kusa.cm.
+Without `DJANGO_API_URL`, the site runs in a local demo mode with sample data and no persistence.
 
-## Configurer Supabase
+## Payment status
 
-1. Créer un projet sur supabase.com, copier l'URL et la clé `anon` dans `.env.local`.
-2. Authentication > Providers > Email : activé, avec « Confirm email » au choix. Si la confirmation est désactivée, l'inscription connecte directement.
-3. Authentication > URL Configuration : ajouter `https://<votre-domaine>/auth/confirm` aux Redirect URLs.
-4. Les modèles d'email par défaut fonctionnent (flux PKCE : le lien revient sur `/auth/confirm?code=…`). Le lien doit alors être ouvert dans le même navigateur. Pour que le lien marche aussi depuis un autre appareil, remplacer `{{ .ConfirmationURL }}` dans les modèles par
-   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type={{ .Type }}` (le parcours de réinitialisation redirige alors vers le tableau de bord par défaut).
-
-Les infos marchand (nom, activité, type, téléphone) sont enregistrées dans `user_metadata`.
-
-## Configurer l'envoi du formulaire de contact
-
-Créer une clé API sur resend.com, vérifier le domaine `kusa.cm`, puis renseigner `RESEND_API_KEY`, `CONTACT_FROM` et `CONTACT_TO`.
-
-## Déployer sur Vercel
-
-Ajouter les mêmes variables d'environnement dans Vercel > Settings > Environment Variables, puis redéployer.
+Test API calls can create persisted pending payment intents. They do not call Orange Money, MTN MoMo, card, or PayPal, and they do not debit a customer. Provider adapters, signed callbacks, webhook workers, settlement reconciliation, and payout operations are future backend phases.

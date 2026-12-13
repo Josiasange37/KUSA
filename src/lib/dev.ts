@@ -6,6 +6,18 @@ export const API_BASE = "https://api.kusa.africa/v1";
 
 export type Sample = { label: string; code: string };
 
+/* The samples are written in French; these are the only human words inside
+   them. Applied when the code is shown on the English site. */
+const CODE_EN: [string, string][] = [
+  ["https://votre-site.cm/webhook", "https://your-site.cm/webhook"],
+  ["Acompte chambre 12, 14-16 nov.", "Room 12 deposit, 14-16 Nov."],
+  ["// à envoyer par WhatsApp ou SMS", "// send it by WhatsApp or SMS"],
+  ["// rawBody : le corps brut de la requête, avant JSON.parse", "// rawBody: the raw request body, before JSON.parse"],
+];
+
+export const localizeCode = (code: string, lang: "fr" | "en") =>
+  lang === "en" ? CODE_EN.reduce((c, [fr, en]) => c.split(fr).join(en), code) : code;
+
 export const CREATE_PAYMENT: Sample[] = [
   {
     label: "cURL",

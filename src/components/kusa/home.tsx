@@ -2,21 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SwipeRow } from "@/components/kusa/SwipeRow";
-import { FAQ, SECTORS, SOLUTIONS } from "@/lib/content";
-import { MENU_ORDER, SOLUTION_ICONS } from "@/lib/solution-meta";
+import { InView } from "@/components/kusa/InView";
+import { MotifCluster } from "@/components/kusa/Motif";
+import { getLang, getTr } from "@/lib/i18n-server";
+import type { Tr } from "@/lib/i18n";
+import { faqFor, sectorsFor, solutionsFor } from "@/lib/content-i18n";
+import { MENU_ORDER } from "@/lib/solution-meta";
 
 /* ───────────── Shared bits of the original KUSA language ───────────── */
-
-export function Label({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
-  return (
-    <span
-      className="font-mono uppercase"
-      style={{ fontSize: 12, lineHeight: "15px", letterSpacing: "0.1em", color: dark ? "#DBAE40" : "var(--color-slate)" }}
-    >
-      {children}
-    </span>
-  );
-}
 
 export function GoldDot() {
   return <span className="flex-none rounded-full bg-gold" style={{ width: 4, height: 4 }} aria-hidden="true" />;
@@ -49,13 +42,17 @@ const PARTNERS = [
 ];
 
 /* ───────────── Partner ribbon (original) ───────────── */
-export function PartnerRibbon() {
+export async function PartnerRibbon() {
+  const tr = await getTr();
   return (
-    <section aria-label="Moyens de paiement acceptés" className="w-full bg-surface border-y border-line-2 shadow-xs">
+    <section aria-label={tr("Moyens de paiement acceptés", "Accepted payment methods")} className="w-full bg-surface border-y border-line-2 shadow-xs">
       <div className="w-full max-w-[1440px] mx-auto min-h-[75px] flex flex-col lg:flex-row items-center justify-between px-4 sm:px-8 lg:px-16 py-4 lg:py-0 gap-4 lg:gap-8">
         <ScrollReveal direction="right" delay={50} distance={18}>
           <p className="font-jura font-bold text-[14px] sm:text-[15px] lg:text-[16px] text-center lg:text-left tracking-tight sm:whitespace-nowrap leading-[140%] text-slate">
-            Intégration rapide, plusieurs moyens de paiement, en XAF, sur un seul compte.
+            {tr(
+              "Intégration rapide, plusieurs moyens de paiement, en XAF, sur un seul compte.",
+              "Fast integration, multiple payment methods, in XAF, on one account."
+            )}
           </p>
         </ScrollReveal>
         <ul className="w-full lg:w-auto flex items-center justify-between sm:justify-center lg:justify-end gap-2 sm:gap-8 lg:gap-11 flex-1 py-1 [--logo-k:0.7] sm:[--logo-k:1]">
@@ -75,80 +72,185 @@ export function PartnerRibbon() {
 }
 
 /* ───────────── Products: the three solutions (Jèko: Checkout · Terminal · Liens) ───────────── */
-const PRODUCT_CARDS: Record<string, { tag: string; cta: string; features: string[] }> = {
+const productCards = (tr: Tr): Record<string, { tag: string; cta: string; features: string[] }> => ({
   "paiement-en-boutique": {
-    tag: "EN BOUTIQUE",
-    cta: "Mettre en place",
-    features: ["QR code ou demande sur le téléphone", "Aucun matériel à acheter", "Statut en direct à la caisse"],
+    tag: tr("EN BOUTIQUE", "IN STORE"),
+    cta: tr("Mettre en place", "Set it up"),
+    features: [
+      tr("QR code ou demande sur le téléphone", "QR code or request sent to the phone"),
+      tr("Aucun matériel à acheter", "No hardware to buy"),
+      tr("Statut en direct à la caisse", "Live status at the till"),
+    ],
   },
   "paiement-en-ligne": {
     tag: "API",
-    cta: "Intégrer l'API",
-    features: ["REST & JSON", "Webhooks de statut signés", "Environnement de test gratuit"],
+    cta: tr("Intégrer l'API", "Integrate the API"),
+    features: [
+      "REST & JSON",
+      tr("Webhooks de statut signés", "Signed status webhooks"),
+      tr("Environnement de test gratuit", "Free test environment"),
+    ],
   },
   "liens-de-paiement": {
     tag: "NO-CODE",
-    cta: "Créer un lien",
-    features: ["Montant fixe ou libre", "Partage WhatsApp, SMS, email", "Suivi en temps réel"],
+    cta: tr("Créer un lien", "Create a link"),
+    features: [
+      tr("Montant fixe ou libre", "Fixed or open amount"),
+      tr("Partage WhatsApp, SMS, email", "Share by WhatsApp, SMS, email"),
+      tr("Suivi en temps réel", "Real-time tracking"),
+    ],
   },
-};
+});
 
-export function Products() {
-  const items = MENU_ORDER.map((slug) => SOLUTIONS.find((s) => s.slug === slug)).filter(
-    (s): s is (typeof SOLUTIONS)[number] => Boolean(s)
+/* Media panel on top of each product card (Jèko-style): a tinted stage, the visual cropped by its bottom edge.
+   The visuals are pictures of the product, so they keep fixed light colours in both themes. */
+const PANEL = "relative block w-full h-[240px] overflow-hidden rounded-[14px] ring-1 ring-inset ring-black/[0.04]";
+
+function ProductMedia({ slug, tr }: { slug: string; tr: Tr }) {
+  if (slug === "paiement-en-boutique") {
+    return (
+      <span className={PANEL} style={{ background: "#E7F2ED" }}>
+        <Image
+          src="/images/product-boutique-qr-phone.webp"
+          alt={tr(
+            "Téléphone affichant un QR code KUSA de 10 000 XAF, en attente de validation",
+            "Phone showing a KUSA QR code for 10,000 XAF, awaiting approval"
+          )}
+          width={986}
+          height={1511}
+          quality={95}
+          sizes="240px"
+          className="absolute left-1/2 top-[14px] w-[232px] max-w-none h-auto -ml-[116px] select-none drop-shadow-[0_18px_24px_rgba(11,62,51,0.22)]"
+        />
+      </span>
+    );
+  }
+
+  if (slug === "paiement-en-ligne") {
+    return (
+      <span className={PANEL} style={{ background: "#E1DDFC" }}>
+        <Image
+          src="/images/product-online-checkout.webp"
+          alt={tr(
+            "Page de paiement KUSA : Orange Money, MTN MoMo, Visa et Mastercard, 25 000 XAF à payer",
+            "KUSA checkout page: Orange Money, MTN MoMo, Visa and Mastercard, 25,000 XAF to pay"
+          )}
+          width={1536}
+          height={1024}
+          quality={92}
+          sizes="(min-width: 768px) 380px, 86vw"
+          className="absolute inset-0 w-full h-full object-cover object-[center_45%] select-none"
+        />
+      </span>
+    );
+  }
+
+  // liens-de-paiement: a phone cropped by the panel, the link chip laid across it
+  return (
+    <span className={PANEL} style={{ background: "#F4EDDA" }} role="img" aria-label={tr("Lien de paiement de 25 000 F CFA sur téléphone", "25,000 F CFA payment link on a phone")}>
+      <span className="absolute left-1/2 top-5 w-[224px] h-[300px] -ml-[112px] rounded-[36px] p-[7px]" style={{ background: "#0D1B2A" }} aria-hidden="true">
+        <span className="relative flex flex-col h-full rounded-[30px] bg-white overflow-hidden px-5 pt-3">
+          <span className="absolute left-1/2 top-2 w-[64px] h-[18px] -ml-[32px] rounded-full" style={{ background: "#0D1B2A" }} />
+          <span className="flex items-center justify-between font-inter font-semibold text-[11px] text-[#0D1B2A]">
+            9:41
+            <span className="flex items-center gap-1">
+              <svg width="15" height="9" viewBox="0 0 15 9" fill="#0D1B2A"><rect x="0" y="6" width="2.5" height="3" rx="0.6" /><rect x="4" y="4" width="2.5" height="5" rx="0.6" /><rect x="8" y="2" width="2.5" height="7" rx="0.6" /><rect x="12" y="0" width="2.5" height="9" rx="0.6" /></svg>
+              <span className="w-[20px] h-[10px] rounded-[3px] border border-[#0D1B2A]/60 p-[1.5px]"><span className="block h-full w-full rounded-[1.5px] bg-[#0D1B2A]" /></span>
+            </span>
+          </span>
+          <svg className="mt-4" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0D1B2A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M13 8H3M7 4 3 8l4 4" /></svg>
+          <span className="mt-4 font-inter text-[10.5px] text-[#3B4A50]">{tr("Montant à encaisser", "Amount to collect")}</span>
+          <span className="font-roboto font-bold text-[19px] leading-[125%] text-[#0B3E33]">
+            25 000 <span className="text-[10px] font-semibold">F CFA</span>
+          </span>
+          <span className="mt-[86px] flex items-center gap-2.5 opacity-40 blur-[1.5px]">
+            <Image src="/images/partner-mtn.png" alt="" width={56} height={56} className="w-7 h-7 rounded-full object-contain bg-[#FFCB05]" />
+            <span className="flex flex-col gap-1">
+              <span className="font-inter font-semibold text-[11px] text-[#0D1B2A]">MTN MoMo</span>
+              <span className="h-[7px] w-[64px] rounded-full bg-[#DBAE40]" />
+            </span>
+          </span>
+        </span>
+      </span>
+
+      <span className="absolute left-4 right-4 top-[104px] flex items-center gap-3.5 rounded-full bg-white/95 p-2 pr-4 shadow-[0_1px_2px_rgba(11,62,51,0.06),0_16px_32px_-10px_rgba(11,62,51,0.28)]" aria-hidden="true">
+        <span className="flex-none w-[60px] h-[60px] rounded-full flex items-center justify-center" style={{ background: "#E7F2ED" }}>
+          <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center" style={{ background: "#0B3E33" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DBAE40" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </span>
+        </span>
+        <span className="flex-1 font-roboto font-bold text-[21px] leading-[112%] tracking-[-0.01em] text-[#0B3E33]">
+          {tr("Lien de", "Payment")}
+          <br />
+          {tr("paiement", "link")}
+        </span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3B4A50" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 4 4 4-4 4" /></svg>
+      </span>
+    </span>
+  );
+}
+
+export async function Products() {
+  const lang = await getLang();
+  const tr = await getTr();
+  const solutions = solutionsFor(lang);
+  const cards = productCards(tr);
+  const items = MENU_ORDER.map((slug) => solutions.find((s) => s.slug === slug)).filter(
+    (s): s is (typeof solutions)[number] => Boolean(s)
   );
   return (
     <section id="produits" aria-labelledby="produits-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px] px-4 sm:px-8 xl:px-0">
       <div className="w-full max-w-[1200px] flex flex-col items-start gap-8 sm:gap-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between w-full gap-4 lg:gap-12">
           <div className="flex flex-col items-start gap-3 sm:gap-4 max-w-[560px]">
-            <ScrollReveal direction="down" delay={40} distance={15}>
-              <Label>Produits</Label>
-            </ScrollReveal>
             <ScrollReveal direction="up" delay={100} distance={20}>
               <h2 id="produits-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-                Trois façons d&apos;encaisser,{" "}
+                {tr("Trois façons d'encaisser,", "Three ways to get paid,")}{" "}
                 <br className="hidden sm:block" />
-                une seule infrastructure
+                {tr("une seule infrastructure", "one infrastructure")}
               </h2>
             </ScrollReveal>
           </div>
           <ScrollReveal direction="up" delay={160} distance={18}>
             <p className="font-jura font-bold text-[15px] sm:text-[16px] leading-[150%] text-slate max-w-[440px]">
-              Au comptoir, à distance ou en ligne, avec ou sans développeur.
+              {tr(
+                "Au comptoir, à distance ou en ligne, avec ou sans développeur.",
+                "At the counter, remotely or online, with or without a developer."
+              )}
             </p>
           </ScrollReveal>
         </div>
 
         <SwipeRow id="produits" className="snap-row flex overflow-x-auto snap-x snap-mandatory scroll-pl-4 -mx-4 px-4 pb-3 gap-3 w-[calc(100%+32px)] md:w-full md:grid md:grid-cols-3 md:overflow-visible md:mx-0 md:px-0 md:pb-0 md:gap-5">
           {items.map((s, idx) => {
-            const card = PRODUCT_CARDS[s.slug];
+            const card = cards[s.slug];
             return (
               <ScrollReveal key={s.slug} direction="up" delay={200 + idx * 120} distance={25} className="w-[86%] xs:w-[70%] flex-none snap-start md:w-full">
                 <Link
                   href={`/solutions/${s.slug}`}
-                  className="group relative flex flex-col items-start bg-surface h-full p-6 sm:p-7 gap-[18px] transition-all duration-300 hover:-translate-y-2 hover:shadow-xl hover:border-forest/30"
-                  style={{ border: "1px solid var(--color-line)", boxShadow: "0px 8px 18px rgba(21, 42, 32, 0.07)", borderRadius: 16, minHeight: 330, isolation: "isolate" }}
+                  className="relative flex flex-col items-start bg-surface h-full p-2 pb-6 sm:pb-7 gap-5"
+                  style={{
+                    border: "1px solid var(--color-line)",
+                    boxShadow: "0 1px 2px rgba(11, 62, 51, 0.04), 0 2px 6px rgba(11, 62, 51, 0.04), 0 18px 40px -18px rgba(11, 62, 51, 0.18)",
+                    borderRadius: 22,
+                    isolation: "isolate",
+                  }}
                 >
-                  {/* African geometric motif, top-right corner */}
-                  <span className="absolute top-0 right-0 pointer-events-none select-none overflow-hidden" style={{ width: 70, height: 67, borderTopRightRadius: 16 }} aria-hidden="true">
-                    <Image src="/images/product-pattern-motif.png" alt="" width={140} height={134} className="w-full h-full object-cover" />
-                  </span>
+                  <ProductMedia slug={s.slug} tr={tr} />
 
+                  <div className="flex flex-col items-start gap-[18px] flex-1 w-full px-4 sm:px-5 pt-1">
                   <span className="flex items-center gap-2.5">
-                    <span className="w-9 h-9 rounded-[10px] bg-mint flex items-center justify-center text-forest">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        {SOLUTION_ICONS[s.slug]}
-                      </svg>
-                    </span>
                     <span className="inline-flex items-center h-[22px] px-2 rounded-[5px] bg-mint font-inter font-semibold text-[10px] tracking-[0.04em] text-forest">
                       {card.tag}
                     </span>
                   </span>
 
                   <span className="flex flex-col gap-2.5">
-                    <h3 className="font-roboto font-bold text-[19px] leading-[140%] text-forest">{s.name}</h3>
-                    <span className="font-jura font-bold text-[14px] leading-[150%] text-slate">{s.intro}</span>
+                    <h3 className="font-roboto font-bold text-[21px] leading-[125%] tracking-[-0.01em] text-forest">{s.name}</h3>
+                    <span className="font-jura font-bold text-[14.5px] leading-[150%] text-ink-2">{s.intro}</span>
                   </span>
 
                   <ul className="flex flex-col gap-2">
@@ -160,10 +262,13 @@ export function Products() {
                     ))}
                   </ul>
 
-                  <span className="mt-auto pt-2 inline-flex items-center gap-1.5 font-jura font-bold text-[14px] text-forest">
-                    {card.cta}
-                    <Arrow />
+                  <span className="mt-auto pt-2 w-full">
+                    <span className="flex items-center justify-center gap-2 w-full h-[48px] rounded-[12px] bg-brand text-white font-jura font-bold text-[15px]">
+                      {card.cta}
+                      <Arrow />
+                    </span>
                   </span>
+                  </div>
                 </Link>
               </ScrollReveal>
             );
@@ -175,7 +280,8 @@ export function Products() {
 }
 
 /* ───────────── Mid-page call to action (Jèko: « Prêt à transformer votre entreprise ? ») ───────────── */
-export function MidCta() {
+export async function MidCta() {
+  const tr = await getTr();
   return (
     <section aria-labelledby="midcta-h" className="w-full bg-surface border-y border-line-2 overflow-hidden relative">
       <div className="absolute inset-y-0 right-0 w-[38%] hidden md:block woven opacity-70 pointer-events-none" aria-hidden="true" />
@@ -183,21 +289,19 @@ export function MidCta() {
         <ScrollReveal direction="up" distance={18}>
           <div className="flex flex-col gap-2 max-w-[560px]">
             <h2 id="midcta-h" className="font-junge text-[26px] sm:text-[32px] leading-[115%] text-forest">
-              Prêt à encaisser sans monnaie ?
+              {tr("Prêt à encaisser sans monnaie ?", "Ready to get paid without handling cash?")}
             </h2>
             <p className="font-jura font-bold text-[15px] leading-[150%] text-slate">
-              Un email, un mot de passe, et le sandbox est à vous.
+              {tr("Un email, un mot de passe, et le sandbox est à vous.", "An email, a password, and the sandbox is yours.")}
             </p>
           </div>
         </ScrollReveal>
         <ScrollReveal direction="up" delay={120} distance={18}>
-          <div className="flex flex-col xs:flex-row gap-3 md:bg-surface/90 md:p-2 md:rounded-full">
-            <Link href="/inscription" className="inline-flex justify-center items-center h-[48px] px-6 rounded-full bg-brand text-white font-jura font-bold text-[15px] shadow-md transition-all hover:brightness-110 active:scale-95 whitespace-nowrap">
-              Ouvrir un compte
-            </Link>
-            <Link href="/contact" className="inline-flex justify-center items-center h-[48px] px-6 rounded-full bg-surface border border-line-2 text-forest font-jura font-bold text-[15px] shadow-xs transition-all hover:bg-surface-2 active:scale-95 whitespace-nowrap">
-              Contacter le service
-            </Link>
+          <div className="flex flex-col xs:flex-row gap-3">
+            <SweepLink href="/inscription" solid arrow>
+              {tr("Ouvrir un compte", "Open an account")}
+            </SweepLink>
+            <SweepLink href="/contact">{tr("Contacter le service", "Contact us")}</SweepLink>
           </div>
         </ScrollReveal>
       </div>
@@ -206,30 +310,33 @@ export function MidCta() {
 }
 
 /* ───────────── Sectors (Jèko: « Stimuler la croissance dans tous les secteurs ») ───────────── */
-export function Sectors() {
+export async function Sectors() {
+  const lang = await getLang();
+  const tr = await getTr();
+  const sectors = sectorsFor(lang);
   return (
     <section id="secteurs" aria-labelledby="secteurs-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px] px-4 sm:px-8 xl:px-0">
       <div className="w-full max-w-[1200px] flex flex-col gap-8 sm:gap-10">
         <div className="flex flex-col items-start gap-3 sm:gap-4 max-w-[640px]">
-          <ScrollReveal direction="down" delay={40} distance={15}>
-            <Label>Cas d&apos;usage</Label>
-          </ScrollReveal>
           <ScrollReveal direction="up" delay={100} distance={20}>
             <h2 id="secteurs-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-              Des boutiques aux{" "}
+              {tr("Des boutiques aux", "From shops to")}{" "}
               <br className="hidden sm:block" />
-              plateformes, un même flux
+              {tr("plateformes, un même flux", "platforms, one payment flow")}
             </h2>
           </ScrollReveal>
           <ScrollReveal direction="up" delay={160} distance={18}>
             <p className="font-jura font-bold text-[15px] sm:text-[16px] leading-[150%] text-slate">
-              Chaque activité encaisse à sa façon, sur le même compte.
+              {tr(
+                "Chaque activité encaisse à sa façon, sur le même compte.",
+                "Every business gets paid its own way, on the same account."
+              )}
             </p>
           </ScrollReveal>
         </div>
 
         <SwipeRow id="secteurs" as="ul" className="snap-row flex overflow-x-auto snap-x snap-mandatory scroll-pl-4 -mx-4 px-4 pb-3 gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-5">
-          {SECTORS.map((s, i) => (
+          {sectors.map((s, i) => (
             <li key={s.key} className="w-[82%] xs:w-[64%] flex-none snap-start sm:w-auto">
               <ScrollReveal direction="up" delay={120 + (i % 3) * 90} distance={22} className="h-full">
                 <article
@@ -265,42 +372,54 @@ export function Sectors() {
 }
 
 /* ───────────── How to start (Jèko: « Comment démarrer ») ───────────── */
-const STEPS = [
+const steps = (tr: Tr) => [
   {
     number: "01",
-    title: "Créez votre compte",
-    description: "Email, mot de passe, nom de l'activité. Vos clés de test arrivent aussitôt.",
-    cta: { href: "/inscription", label: "Ouvrir un compte" },
+    title: tr("Créez votre compte", "Create your account"),
+    description: tr(
+      "Email, mot de passe, nom de l'activité. Vos clés de test arrivent aussitôt.",
+      "Email, password, business name. Your test keys arrive right away."
+    ),
+    cta: { href: "/inscription", label: tr("Ouvrir un compte", "Open an account") },
   },
   {
     number: "02",
-    title: "Choisissez comment encaisser",
-    description: "Lien de paiement, paiement en boutique ou API : à vous de choisir.",
-    cta: { href: "/solutions/liens-de-paiement", label: "Créer un lien" },
+    title: tr("Choisissez comment encaisser", "Choose how to get paid"),
+    description: tr(
+      "Lien de paiement, paiement en boutique ou API : à vous de choisir.",
+      "Payment link, in-store payment or API: it's up to you."
+    ),
+    cta: { href: "/solutions/liens-de-paiement", label: tr("Créer un lien", "Create a link") },
   },
   {
     number: "03",
-    title: "Encaissez",
-    description: "Orange Money, MTN MoMo ou carte. Chaque statut suivi en direct.",
-    cta: { href: "/developpeurs", label: "Voir la documentation" },
+    title: tr("Encaissez", "Get paid"),
+    description: tr(
+      "Orange Money, MTN MoMo ou carte. Chaque statut suivi en direct.",
+      "Orange Money, MTN MoMo or card. Every status tracked live."
+    ),
+    cta: { href: "/developpeurs", label: tr("Voir la documentation", "Read the docs") },
   },
 ];
 
-export function Steps() {
+export async function Steps() {
+  const tr = await getTr();
+  const STEPS = steps(tr);
   return (
     <section id="demarrer" aria-labelledby="demarrer-h" className="w-full bg-surface flex justify-center py-16 sm:py-20 lg:py-[96px] overflow-hidden">
       <div className="w-full max-w-[1200px] flex flex-col lg:flex-row items-start px-4 sm:px-8 xl:px-0 gap-10 lg:gap-20">
         <ScrollReveal direction="up" delay={50} distance={20} className="lg:w-[400px] flex-none">
           <div className="flex flex-col gap-4">
-            <Label>Comment démarrer</Label>
             <h2 id="demarrer-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-              De l&apos;inscription au{" "}
+              {tr("De l'inscription au", "From sign-up to")}{" "}
               <br className="hidden sm:block" />
-              premier encaissement
+              {tr("premier encaissement", "your first payment")}
             </h2>
             <p className="font-jura font-bold text-[15px] leading-[150%] text-slate">
-              Pas de matériel, pas d&apos;abonnement. L&apos;équipe KUSA vérifie votre activité avant le passage en
-              production.
+              {tr(
+                "Pas de matériel, pas d'abonnement. L'équipe KUSA vérifie votre activité avant le passage en production.",
+                "No hardware, no subscription. The KUSA team checks your business before you go live."
+              )}
             </p>
           </div>
         </ScrollReveal>
@@ -330,31 +449,33 @@ export function Steps() {
 }
 
 /* ───────────── Pricing teaser (original « Tarifs » block) ───────────── */
-const BENEFITS = [
-  "Ouverture de compte et environnement de test gratuits",
-  "Commission uniquement sur les paiements réussis",
-  "Liens de paiement inclus, sans limite",
-  "Support technique en français",
+const benefits = (tr: Tr) => [
+  tr("Ouverture de compte et environnement de test gratuits", "Free account opening and test environment"),
+  tr("Commission uniquement sur les paiements réussis", "Commission only on successful payments"),
+  tr("Liens de paiement inclus, sans limite", "Unlimited payment links included"),
+  tr("Support technique en français", "Technical support in French"),
 ];
 
-export function PricingTeaser() {
+export async function PricingTeaser() {
+  const tr = await getTr();
+  const BENEFITS = benefits(tr);
   return (
     <section id="tarifs" aria-labelledby="tarifs-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px] overflow-hidden">
       <div className="w-full max-w-[1000px] flex flex-col lg:flex-row items-center justify-between px-4 sm:px-8 xl:px-0 gap-10 sm:gap-14">
         <div className="flex flex-col items-start w-full lg:w-[420px] flex-none gap-4">
-          <ScrollReveal direction="down" delay={40} distance={15}>
-            <Label>Tarifs</Label>
-          </ScrollReveal>
           <ScrollReveal direction="up" delay={100} distance={20}>
             <h2 id="tarifs-h" className="font-jura font-semibold text-[28px] sm:text-[34px] leading-[115%] text-forest">
-              Une tarification simple,{" "}
+              {tr("Une tarification simple,", "Simple pricing,")}{" "}
               <br className="hidden sm:block" />
-              sans frais cachés
+              {tr("sans frais cachés", "no hidden fees")}
             </h2>
           </ScrollReveal>
           <ScrollReveal direction="up" delay={160} distance={18}>
             <p className="font-inter text-[15px] leading-[150%] text-slate">
-              Pas d&apos;abonnement. Taux communiqué à l&apos;ouverture du compte, négociable pour les grands volumes.
+              {tr(
+                "Pas d'abonnement. 1 % en boutique, 1,5 % en ligne et par lien, négociable pour les grands volumes.",
+                "No subscription. 1% in store, 1.5% online and by link, negotiable for high volumes."
+              )}
             </p>
           </ScrollReveal>
           <ul className="flex flex-col w-full pt-2 gap-2.5">
@@ -371,7 +492,7 @@ export function PricingTeaser() {
           </ul>
           <ScrollReveal direction="up" delay={460} distance={14}>
             <Link href="/tarifs" className="group mt-3 inline-flex items-center gap-2 h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px] transition-all hover:brightness-110 active:scale-95">
-              Voir les tarifs
+              {tr("Voir les tarifs", "See pricing")}
               <Arrow />
             </Link>
           </ScrollReveal>
@@ -381,7 +502,7 @@ export function PricingTeaser() {
           <div className="relative w-full h-[260px] sm:h-[320px] lg:h-[360px] overflow-hidden rounded-[22px] shadow-sm">
             <Image
               src="/images/pricing-collaboration.png"
-              alt="Deux collègues collaborant sur des ordinateurs portables"
+              alt={tr("Deux collègues collaborant sur des ordinateurs portables", "Two colleagues working together on laptops")}
               fill
               sizes="(max-width: 1024px) 100vw, 480px"
               className="object-cover transition-transform duration-700 hover:scale-[1.03]"
@@ -394,31 +515,45 @@ export function PricingTeaser() {
 }
 
 /* ───────────── Trust & partners (Jèko: « Nos partenaires » + « Sécurité et conformité ») ───────────── */
-const TRUST = [
-  { t: "API officielles uniquement", d: "Uniquement les API des opérateurs et des réseaux de cartes." },
-  { t: "Code secret jamais transmis", d: "Le client valide sur son téléphone ; KUSA ne voit jamais son code." },
-  { t: "Webhooks signés", d: "Chaque notification est signée en HMAC-SHA256." },
-  { t: "Test et production séparés", d: "Clés distinctes : aucun argent réel pendant vos essais." },
+const trustItems = (tr: Tr) => [
+  {
+    t: tr("API officielles uniquement", "Official APIs only"),
+    d: tr("Uniquement les API des opérateurs et des réseaux de cartes.", "Only the APIs of the mobile operators and card networks."),
+  },
+  {
+    t: tr("Code secret jamais transmis", "PIN never shared"),
+    d: tr(
+      "Le client valide sur son téléphone ; KUSA ne voit jamais son code.",
+      "The customer confirms on their phone; KUSA never sees their PIN."
+    ),
+  },
+  { t: tr("Webhooks signés", "Signed webhooks"), d: tr("Chaque notification est signée en HMAC-SHA256.", "Every notification is signed with HMAC-SHA256.") },
+  {
+    t: tr("Test et production séparés", "Separate test and production"),
+    d: tr("Clés distinctes : aucun argent réel pendant vos essais.", "Separate keys: no real money moves while you test."),
+  },
 ];
 
-export function Trust() {
+export async function Trust() {
+  const tr = await getTr();
+  const TRUST = trustItems(tr);
   return (
     <section id="securite" aria-labelledby="securite-h" className="w-full bg-surface flex justify-center py-16 sm:py-20 lg:py-[96px]">
       <div className="w-full max-w-[1200px] grid grid-cols-1 lg:grid-cols-2 px-4 sm:px-8 xl:px-0 gap-10 lg:gap-20 items-start">
         <div className="flex flex-col gap-4">
-          <ScrollReveal direction="down" delay={40} distance={15}>
-            <Label>Partenaires & sécurité</Label>
-          </ScrollReveal>
           <ScrollReveal direction="up" delay={100} distance={20}>
             <h2 id="securite-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-              Vos clients paient avec{" "}
+              {tr("Vos clients paient avec", "Your customers pay with")}{" "}
               <br className="hidden sm:block" />
-              les moyens qu&apos;ils ont déjà
+              {tr("les moyens qu'ils ont déjà", "what they already use")}
             </h2>
           </ScrollReveal>
           <ScrollReveal direction="up" delay={160} distance={18}>
             <p className="font-jura font-bold text-[15px] sm:text-[16px] leading-[150%] text-slate max-w-[480px]">
-              Orange Money, MTN MoMo, Visa, Mastercard et PayPal. Tout arrive en XAF sur un seul compte.
+              {tr(
+                "Orange Money, MTN MoMo, Visa, Mastercard et PayPal. Tout arrive en XAF sur un seul compte.",
+                "Orange Money, MTN MoMo, Visa, Mastercard and PayPal. Everything lands in XAF on one account."
+              )}
             </p>
           </ScrollReveal>
           <ul className="grid grid-cols-5 gap-2 sm:grid-cols-3 sm:gap-3 pt-3 max-w-[480px] [--logo-k:0.6] sm:[--logo-k:1]">
@@ -453,8 +588,10 @@ export function Trust() {
           <li>
             <ScrollReveal direction="up" delay={500} distance={14}>
               <p className="mt-4 rounded-[14px] bg-cream p-4 font-inter text-[14px] leading-[155%] text-ink-2">
-                KUSA est un service d&apos;intégration technique des API de paiement officielles. Ce n&apos;est ni un
-                établissement de paiement, ni un PSP.
+                {tr(
+                  "KUSA est un service d'intégration technique des API de paiement officielles. Ce n'est ni un établissement de paiement, ni un PSP.",
+                  "KUSA is a technical integration service for official payment APIs. It is neither a payment institution nor a PSP."
+                )}
               </p>
             </ScrollReveal>
           </li>
@@ -465,21 +602,24 @@ export function Trust() {
 }
 
 /* ───────────── FAQ (Jèko: « Questions fréquentes ») ───────────── */
-export function Faq({ items = FAQ, title = "Questions fréquentes sur KUSA" }: { items?: typeof FAQ; title?: string }) {
+export async function Faq({ items: itemsProp, title: titleProp }: { items?: { q: string; a: string }[]; title?: string }) {
+  const lang = await getLang();
+  const tr = await getTr();
+  const items = itemsProp ?? faqFor(lang);
+  const title = titleProp ?? tr("Questions fréquentes sur KUSA", "Frequently asked questions about KUSA");
   return (
     <section id="questions" aria-labelledby="faq-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px]">
       <div className="w-full max-w-[1200px] grid grid-cols-1 lg:grid-cols-[360px_1fr] px-4 sm:px-8 xl:px-0 gap-8 lg:gap-20">
         <div className="flex flex-col gap-4 lg:sticky lg:top-[110px] self-start">
-          <Label>FAQ</Label>
           <h2 id="faq-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
             {title}
           </h2>
           <p className="font-jura font-bold text-[15px] leading-[150%] text-slate">
-            Une autre question ?{" "}
+            {tr("Une autre question ?", "Another question?")}{" "}
             <Link href="/contact" className="text-forest underline underline-offset-4 decoration-gold">
-              Contactez le service
+              {tr("Contactez le service", "Contact us")}
             </Link>
-            , nous répondons en français.
+            {tr(", nous répondons en français.", ", we reply in French.")}
           </p>
         </div>
         <div className="flex flex-col gap-3">
@@ -503,41 +643,68 @@ export function Faq({ items = FAQ, title = "Questions fréquentes sur KUSA" }: {
 }
 
 /* ───────────── Final call to action (original access card) ───────────── */
-export function FinalCta({
-  title = "Prêt à accepter les paiements mobiles ?",
-  text = "Votre compte en quelques minutes. Un projet particulier ? Nous vous accompagnons dans l'intégration.",
+/* Outlined action with the fill sweeping up on hover (styles in globals.css). */
+export function SweepLink({
+  href,
+  children,
+  solid = false,
+  arrow = false,
+  tone,
 }: {
-  title?: string;
-  text?: string;
+  href: string;
+  children: React.ReactNode;
+  solid?: boolean;
+  arrow?: boolean;
+  tone?: "light";
 }) {
   return (
-    <section aria-labelledby="final-h" className="w-full bg-cream flex justify-center px-4 sm:px-8 pb-16 sm:pb-20 lg:pb-[96px] pt-4">
-      <ScrollReveal direction="up" delay={100} distance={30} duration={800} className="w-full max-w-[1000px]">
-        <div
-          className="cta-card relative w-full flex flex-col items-center justify-center text-center shadow-lg overflow-hidden"
-          style={{
-            minHeight: 280,
-            padding: "56px 28px",
-            gap: 18,
-            background: "linear-gradient(180deg, #07382D 0%, #063537 63.94%, #032D4E 99.99%, #032C50 100%)",
-            borderRadius: 22,
-          }}
+    <Link href={href} className="btn-sweep w-full xs:w-auto" data-variant={solid ? "solid" : undefined} data-tone={tone}>
+      {children}
+      {arrow && (
+        <svg className="btn-sweep-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 8h10M13 8 9 4M13 8l-4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
+    </Link>
+  );
+}
+
+/* ───────────── Final call to action: one oversized statement, then two actions ───────────── */
+export async function FinalCta({ lines: linesProp, text: textProp }: { lines?: [string, string]; text?: string }) {
+  const tr = await getTr();
+  const lines = linesProp ?? [tr("Tous vos paiements,", "All your payments,"), tr("un seul compte.", "one account.")];
+  const text = textProp ?? tr("Orange Money, MTN MoMo et cartes, en XAF.", "Orange Money, MTN MoMo and cards, in XAF.");
+  return (
+    <section aria-labelledby="final-h" className="w-full bg-cream overflow-hidden">
+      <InView className="relative w-full">
+        {/* Textile ground and woven corners */}
+        <div className="absolute inset-0 woven opacity-40 pointer-events-none" aria-hidden="true" />
+        <MotifCluster steps={8} corner="tl" seed={1} className="absolute top-0 left-0 w-[92px] sm:w-[170px] lg:w-[230px]" />
+        <MotifCluster steps={8} corner="br" seed={5} className="absolute bottom-0 right-0 w-[92px] sm:w-[170px] lg:w-[230px]" />
+        <MotifCluster steps={4} corner="tr" seed={2} className="hidden md:block absolute top-0 right-0 w-[72px] lg:w-[96px] opacity-70" />
+      <div className="relative mx-auto w-full max-w-[1320px] px-4 sm:px-8 py-24 sm:py-28 lg:py-36 flex flex-col items-center text-center">
+        <h2
+          id="final-h"
+          className="font-junge text-forest leading-[0.98] tracking-[-0.035em] text-balance"
+          style={{ fontSize: "clamp(40px, 8.6vw, 128px)" }}
         >
-          <div className="absolute inset-0 opacity-[0.07] woven pointer-events-none" aria-hidden="true" />
-          <h2 id="final-h" className="relative font-junge text-[26px] sm:text-[34px] leading-[120%] text-[#F3F4F1] max-w-[680px]">
-            {title}
-          </h2>
-          <p className="relative font-inter text-[15px] leading-[150%] text-[#A9BDBA] max-w-[600px]">{text}</p>
-          <div className="relative flex flex-col xs:flex-row items-center gap-3 pt-2">
-            <Link href="/inscription" className="inline-flex items-center justify-center h-[46px] px-7 rounded-full bg-gold text-on-gold font-inter font-semibold text-[14px] shadow-md transition-all hover:brightness-105 active:scale-95 whitespace-nowrap">
-              Ouvrir un compte
-            </Link>
-            <Link href="/contact" className="inline-flex items-center justify-center h-[46px] px-7 rounded-full border border-white/25 text-[#F3F4F1] font-inter font-medium text-[14px] transition-all hover:bg-white/10 active:scale-95 whitespace-nowrap">
-              Contacter le service
-            </Link>
-          </div>
+          {lines.map((line, i) => (
+            <span key={line} className="mask-line">
+              <span style={{ "--i": i } as React.CSSProperties}>{line}</span>
+            </span>
+          ))}
+        </h2>
+        <p className="rise mt-6 sm:mt-9 font-jura font-bold text-[17px] sm:text-[21px] leading-[140%] text-forest max-w-[640px]" style={{ "--d": "260ms" } as React.CSSProperties}>
+          {text}
+        </p>
+        <div className="rise mt-9 sm:mt-12 w-full xs:w-auto flex flex-col xs:flex-row items-stretch xs:items-center gap-3 sm:gap-4" style={{ "--d": "380ms" } as React.CSSProperties}>
+          <SweepLink href="/inscription" arrow>
+            {tr("Ouvrir un compte", "Open an account")}
+          </SweepLink>
+          <SweepLink href="/contact">{tr("Contacter le service", "Contact us")}</SweepLink>
         </div>
-      </ScrollReveal>
+      </div>
+      </InView>
     </section>
   );
 }

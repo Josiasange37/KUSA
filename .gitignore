@@ -19,6 +19,11 @@
 
 # production
 /build
+/backend/.venv/
+/backend/db.sqlite3
+/backend/staticfiles/
+__pycache__/
+*.py[cod]
 
 # misc
 .DS_Store
@@ -43,3 +48,8 @@ next-env.d.ts
 !.env.example
 .taste-skill/
 .tmpv/
+
+# Local PostgreSQL / Redis / Prometheus / Grafana data (dev only)
+/.infra/
+/infra/.env
+/infra/prometheus/metrics_token

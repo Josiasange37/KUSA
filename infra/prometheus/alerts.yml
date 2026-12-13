@@ -1,0 +1,55 @@
+groups:
+  - name: kusa-api
+    rules:
+      - alert: KusaApiDown
+        expr: up{job="kusa-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "The KUSA API is not answering Prometheus." }
+      - alert: KusaApiErrorRate
+        expr: sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m])) / clamp_min(sum(rate(django_http_responses_total_by_status_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of API responses are 5xx." }
+      - alert: KusaApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(django_http_requests_latency_seconds_by_view_method_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "API p95 latency above 1 s." }
+
+  - name: kusa-celery
+    rules:
+      - alert: CeleryExporterDown
+        expr: up{job="celery"} == 0
+        for: 2m
+        labels: { severity: warning }
+      - alert: CeleryNoWorkers
+        expr: sum(celery_worker_up) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "No Celery worker is up: payments are not being initiated or polled." }
+      - alert: HighPriorityBacklog
+        expr: celery_queue_length{queue_name="kusa.high_priority"} > 50
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Payment tasks are waiting in the high-priority queue." }
+      - alert: CeleryTaskFailures
+        expr: sum by (name) (increase(celery_task_failed_total[15m])) > 5
+        labels: { severity: warning }
+        annotations: { summary: "Task {{ $labels.name }} failed more than 5 times in 15 minutes." }
+
+  - name: kusa-payments
+    rules:
+      - alert: StalePayments
+        expr: kusa_payments_stale > 0
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Payments stuck in pending/processing past the polling window." }
+      - alert: LedgerUnbalanced
+        expr: kusa_ledger_unbalanced_transactions > 0
+        labels: { severity: critical }
+        annotations: { summary: "A ledger transaction's debits and credits do not match." }
+      - alert: ReconciliationMismatches
+        expr: kusa_reconciliation_mismatches > 0
+        labels: { severity: critical }
+        annotations: { summary: "The last reconciliation found payments whose status differs from the provider's." }

@@ -1,14 +1,17 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-/* Demo session: sign-up and sign-in are mocked while the real merchant
-   back end is being built. The session lives in one httpOnly cookie and
-   only carries what the user typed (never the password). Swap this module
-   for the real auth (Supabase is still wired in src/lib/supabase.ts). */
+/* Local-only demo identity used when DJANGO_API_URL is not set. Production
+   uses Django sessions and the middleware never accepts this cookie. */
 
 export const DEMO_COOKIE = "kusa_demo";
 const PROFILE_COOKIE = "kusa_demo_profile"; // remembers the business details for the next sign-in
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+
+/** Demo identity is only allowed while running locally; production must use the Django backend. */
+export function isDemoAuthAllowed() {
+  return process.env.NODE_ENV !== "production";
+}
 
 export type DemoUser = {
   name: string;
