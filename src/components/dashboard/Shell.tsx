@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { signOut } from "@/app/actions";
 import { ThemeToggle } from "@/components/kusa/theme";
 import { ApplicationSwitcher } from "@/components/dashboard/ApplicationSwitcher";
-import { MotifCluster } from "@/components/kusa/Motif";
 import type { ApplicationSummary } from "@/lib/dashboard";
 
 type NavItem = { href: string; label: string; short?: string; icon: React.ReactNode };
@@ -23,7 +22,7 @@ export const NAV: NavItem[] = [
   { href: "/tableau-de-bord/transactions", label: "Transactions", short: "Paiements", icon: I(<path d="M4 7h13l-3-3M20 17H7l3 3" />) },
   { href: "/tableau-de-bord/encaisser", label: "Encaisser", icon: I(<path d="M12 5v14M5 12h14" />) },
   { href: "/tableau-de-bord/liens", label: "Liens de paiement", short: "Liens", icon: I(<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />) },
-  { href: "/tableau-de-bord/applications", label: "Applications", short: "Apps", icon: I(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 9h6M9 13h6M9 17h3" /></>) },
+  { href: "/tableau-de-bord/applications", label: "Application", short: "App", icon: I(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M9 9h6M9 13h6M9 17h3" /></>) },
   { href: "/tableau-de-bord/reversements", label: "Reversements", icon: I(<path d="M4 9h16M4 9l2-4h12l2 4M5 9v10h14V9M9 13h6" />) },
   { href: "/tableau-de-bord/developpeurs", label: "Développeurs", icon: I(<path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />) },
   { href: "/tableau-de-bord/parametres", label: "Paramètres", icon: I(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></>) },
@@ -59,6 +58,7 @@ export function Shell({
   const [more, setMore] = useState(false);
   const active = (href: string) => (href === "/tableau-de-bord" ? pathname === href : pathname.startsWith(href));
   const current = NAV.find((n) => active(n.href));
+  const application = applications.find((a) => a.id === activeApplicationId) ?? null;
 
   useEffect(() => setMore(false), [pathname]);
   useEffect(() => {
@@ -99,18 +99,23 @@ export function Shell({
       {/* ───────── Desktop sidebar ───────── */}
       <aside className="hidden lg:flex flex-col sticky top-0 h-[100svh] border-r border-line bg-surface">
         <div className="px-5 pt-6 pb-5">{brand}</div>
-        <div className="mx-4 mb-4 p-3 rounded-[14px] bg-surface-2">{merchant}</div>
-        {!demo && <div className="mx-4 mb-4"><ApplicationSwitcher applications={applications} activeId={activeApplicationId} /></div>}
-        <nav aria-label="Espace marchand" className="flex-1 overflow-y-auto px-3">
+        <div className="mx-4 mb-5">
+          {!demo && application ? (
+            <ApplicationSwitcher application={application} business={user.business} />
+          ) : (
+            <div className="p-3 rounded-[14px] bg-surface-2">{merchant}</div>
+          )}
+        </div>
+        <nav aria-label="Espace marchand" className="flex-1 overflow-y-auto px-3 pb-3">
           <ul className="flex flex-col gap-0.5">
-            {NAV.map((n) => {
+            {NAV.filter((n) => !n.href.endsWith("parametres")).map((n, i) => {
               const on = active(n.href);
               return (
-                <li key={n.href}>
+                <li key={n.href} className={i === 4 ? "mt-4" : undefined}>
                   <Link
                     href={n.href}
                     aria-current={on ? "page" : undefined}
-                    className={`flex items-center gap-3 h-[44px] px-3 rounded-[10px] font-jura font-bold text-[14.5px] transition-colors ${
+                    className={`flex items-center gap-3 h-[42px] px-3 rounded-[10px] font-jura font-bold text-[14.5px] transition-colors ${
                       on ? "bg-mint text-forest" : "text-slate hover:text-forest hover:bg-surface-2"
                     }`}
                   >
@@ -121,27 +126,34 @@ export function Shell({
                 </li>
               );
             })}
+            <li>
+              <Link href="/contact" className="flex items-center gap-3 h-[42px] px-3 rounded-[10px] font-jura font-bold text-[14.5px] text-slate hover:text-forest hover:bg-surface-2 transition-colors">
+                {I(<><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" /></>)}
+                Aide
+              </Link>
+            </li>
           </ul>
         </nav>
-        <div className="p-4 flex flex-col gap-3 border-t border-line">
-          <div className="rounded-[14px] p-4 dev-band overflow-hidden">
-            <MotifCluster tone="light" steps={3} corner="tr" seed={1} className="absolute top-0 right-0 w-[48px]" />
-            <div className="relative z-10 flex flex-col gap-2">
-              <p className="font-jura font-bold text-[13.5px] text-[#F0F2F2]">Une question ?</p>
-              <p className="font-inter text-[12.5px] leading-[150%] text-[#A1AFBA]">Le service KUSA vous répond en français.</p>
-              <Link href="/contact" className="self-start inline-flex items-center h-[34px] px-3.5 rounded-full bg-gold text-on-gold font-jura font-bold text-[13px]">
-                Contacter le service
-              </Link>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <form action={signOut} className="flex-1">
-              <button type="submit" className="w-full h-[44px] rounded-[10px] border border-line-2 font-jura font-bold text-[14px] text-forest hover:bg-surface-2 transition-colors">
-                Se déconnecter
-              </button>
-            </form>
-            <ThemeToggle />
-          </div>
+        {/* Account row: settings, help, theme, sign out */}
+        <div className="p-3 border-t border-line flex items-center gap-1">
+          <Link
+            href="/tableau-de-bord/parametres"
+            aria-current={active("/tableau-de-bord/parametres") ? "page" : undefined}
+            title="Paramètres du compte"
+            className={`min-w-0 flex-1 flex items-center gap-2.5 h-[48px] pl-1.5 pr-2 rounded-[12px] transition-colors ${active("/tableau-de-bord/parametres") ? "bg-mint" : "hover:bg-surface-2"}`}
+          >
+            <span className="w-9 h-9 flex-none rounded-[10px] bg-gold text-on-gold flex items-center justify-center font-jura font-bold text-[13px]">{initials(user.name || user.business)}</span>
+            <span className="min-w-0 flex flex-col">
+              <span className="font-jura font-bold text-[13.5px] leading-tight text-forest truncate">{user.name.split(" ")[0] || user.business}</span>
+              <span className="font-jura font-semibold text-[12px] text-slate truncate">Paramètres</span>
+            </span>
+          </Link>
+          <ThemeToggle bare className="w-[40px]! h-[40px]!" />
+          <form action={signOut}>
+            <button type="submit" title="Se déconnecter" aria-label="Se déconnecter" className="w-[40px] h-[40px] flex-none rounded-[10px] flex items-center justify-center text-forest hover:bg-surface-2 hover:text-err-ink transition-colors">
+              {I(<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />)}
+            </button>
+          </form>
         </div>
       </aside>
 
@@ -153,7 +165,21 @@ export function Shell({
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <div className="h-[60px] px-4 flex items-center justify-between gap-3">
-            {brand}
+            {!demo && application ? (
+              <Link
+                href="/mes-applications"
+                aria-label={`Application : ${application.name}. Changer d'application`}
+                className="min-w-0 flex items-center gap-2 h-[40px] pl-1.5 pr-3 rounded-full bg-mint text-forest active:scale-[0.98] transition-transform"
+              >
+                <Image src="/images/kusa-logo-icon.png" alt="" width={28} height={26} className="flex-none ml-1" />
+                <span className="min-w-0 font-jura font-bold text-[14.5px] truncate">{application.name}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+                  <path d="m7 10 5-5 5 5M7 14l5 5 5-5" />
+                </svg>
+              </Link>
+            ) : (
+              brand
+            )}
             <div className="flex items-center gap-1 -mr-1.5">
               <ThemeToggle bare />
               <Link href="/tableau-de-bord/parametres" aria-label="Paramètres du compte" className="w-[44px] h-[44px] flex items-center justify-center">
@@ -163,11 +189,9 @@ export function Shell({
           </div>
         </header>
 
-        {!demo && <div className="lg:hidden px-4 pt-3"><ApplicationSwitcher applications={applications} activeId={activeApplicationId} /></div>}
-
         {/* In-development notice: always visible, never dismissable */}
         <div role="note" className="bg-warn-bg border-b border-line">
-          <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 py-2.5 flex items-start sm:items-center gap-3">
+          <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-2.5">
             <span className="flex-none mt-[1px] sm:mt-0 w-6 h-6 rounded-full bg-gold/25 text-warn-ink flex items-center justify-center" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <path d="M12 8v5M12 16.5v.01" />
@@ -179,7 +203,7 @@ export function Shell({
                 <><strong className="font-semibold">Espace marchand en mode démo.</strong> Les chiffres sont fictifs et aucun paiement réel n&apos;est traité.{" "}
                   <Link href="/contact?objet=Ouvrir%20un%20compte" className="underline underline-offset-2 font-medium whitespace-nowrap">Être prévenu du lancement</Link></>
               ) : (
-                <><strong className="font-semibold">Environnement de test.</strong> Vos applications, clés de test et liens sont enregistrés. Les paiements réels attendent l&apos;activation des partenaires KUSA.</>
+                <><strong className="font-semibold">Mode test</strong> : aucun paiement réel n&apos;est encore traité.</>
               )}
             </p>
           </div>

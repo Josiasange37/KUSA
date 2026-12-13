@@ -16,7 +16,7 @@ export default async function LinksPage() {
         <div className="rounded-[18px] bg-surface border border-line px-6 py-10 text-center flex flex-col items-center gap-3">
           <p className="font-roboto font-bold text-[17px] text-forest">Créez une application pour commencer</p>
           <p className="font-inter text-[14px] text-slate max-w-[420px]">Chaque lien et chaque transaction appartient à une application.</p>
-          <Link href="/tableau-de-bord/applications" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">Créer une application</Link>
+          <Link href="/mes-applications" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">Choisir une application</Link>
         </div>
       ) : (
         <Suspense>

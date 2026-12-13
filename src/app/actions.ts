@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { endDemoSession, getRememberedProfile, isDemoAuthAllowed, nameFromEmail, startDemoSession } from "@/lib/demo-session";
 import { BUSINESS_TYPES, CONTACT_EMAIL, CONTACT_SUBJECTS } from "@/lib/content";
-import { ACTIVE_APPLICATION_COOKIE, activeApplicationCookieOptions } from "@/lib/application-session";
+import { ACTIVE_APPLICATION_COOKIE, APPLICATION_PICKER, activeApplicationCookieOptions, dashboardDestination } from "@/lib/application-session";
 import { django, isBackendConfigured, SESSION_COOKIE, type ApiResult } from "@/lib/backend/django";
 import type { DjangoApplication } from "@/lib/backend/types";
 import { getLang, getTr } from "@/lib/i18n-server";
@@ -137,7 +137,9 @@ export async function signUp(_prev: FormState, fd: FormData): Promise<FormState>
         values,
       };
     }
-    redirect("/tableau-de-bord?bienvenue=1");
+    // A new merchant starts by creating the application the dashboard will manage.
+    (await cookies()).delete(ACTIVE_APPLICATION_COOKIE);
+    redirect(`${APPLICATION_PICKER}?suite=${encodeURIComponent("/tableau-de-bord?bienvenue=1")}`);
   }
 
   if (!isDemoAuthAllowed()) return authConfigurationError(tr);
@@ -159,7 +161,7 @@ export async function signIn(_prev: FormState, fd: FormData): Promise<FormState>
   const password = raw(fd, "password");
   const next = str(fd, "suite");
   const tr = await getTr();
-  const destination = next.startsWith("/tableau-de-bord") ? next : "/tableau-de-bord";
+  const destination = dashboardDestination(next);
 
   const fieldErrors: Record<string, string> = {};
   if (!EMAIL_RE.test(email)) fieldErrors.email = tr("Indiquez l'adresse email de votre compte.", "Enter your account email address.");
@@ -173,7 +175,9 @@ export async function signIn(_prev: FormState, fd: FormData): Promise<FormState>
         return { error: tr("Email ou mot de passe incorrect.", "Incorrect email or password."), values: { email } };
       return { error: backendError(result, tr, ["La connexion a échoué. Réessayez.", "Sign-in failed. Try again."]), values: { email } };
     }
-    redirect(destination);
+    // Every sign-in starts by choosing the application to manage.
+    (await cookies()).delete(ACTIVE_APPLICATION_COOKIE);
+    redirect(`${APPLICATION_PICKER}?suite=${encodeURIComponent(destination)}`);
   }
 
   if (!isDemoAuthAllowed()) return authConfigurationError(tr);
@@ -276,21 +280,29 @@ export async function updatePassword(_prev: FormState, fd: FormData): Promise<Fo
 export async function signOut() {
   if (isBackendConfigured()) {
     await django("/auth/logout", { method: "POST", persistCookies: true });
-    (await cookies()).delete(SESSION_COOKIE);
+    const jar = await cookies();
+    jar.delete(SESSION_COOKIE);
+    jar.delete(ACTIVE_APPLICATION_COOKIE);
   }
   await endDemoSession();
   redirect("/connexion");
 }
 
-export async function selectApplication(fd: FormData) {
-  if (!isBackendConfigured()) return;
+/** Opens an application in the dashboard. Called from /mes-applications. */
+export async function openApplication(fd: FormData) {
+  const destination = dashboardDestination(str(fd, "suite"));
+  if (!isBackendConfigured()) redirect(destination);
   const applicationId = str(fd, "applicationId");
-  if (!/^[0-9a-f-]{36}$/i.test(applicationId)) return;
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId)) redirect(APPLICATION_PICKER);
   const result = await django<{ data: DjangoApplication[] }>("/applications");
-  if (!result.ok || !result.data.data.some((app) => app.id === applicationId && app.status === "active")) return;
-  const jar = await cookies();
-  jar.set(ACTIVE_APPLICATION_COOKIE, applicationId, activeApplicationCookieOptions);
+  if (!result.ok) {
+    if (result.status === 401 || result.status === 403) redirect("/connexion");
+    redirect(APPLICATION_PICKER);
+  }
+  if (!result.data.data.some((app) => app.id === applicationId && app.status === "active")) redirect(APPLICATION_PICKER);
+  (await cookies()).set(ACTIVE_APPLICATION_COOKIE, applicationId, activeApplicationCookieOptions);
   revalidatePath("/tableau-de-bord", "layout");
+  redirect(destination);
 }
 
 /* ───────────── Vérification de l'email (espace marchand, en français) ───────────── */

@@ -81,7 +81,7 @@ export function ThemeToggle({
 }
 
 /* Sign-in, sign-up and the merchant dashboard bring their own frame: no site navbar, no footer. */
-export const BARE_ROUTES = ["/connexion", "/inscription", "/tableau-de-bord"];
+export const BARE_ROUTES = ["/mes-applications", "/connexion", "/inscription", "/tableau-de-bord"];
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

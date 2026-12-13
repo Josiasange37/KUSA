@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDemoUser, isDemoAuthAllowed } from "@/lib/demo-session";
-import { ACTIVE_APPLICATION_COOKIE } from "@/lib/application-session";
+import { ACTIVE_APPLICATION_COOKIE, APPLICATION_PICKER } from "@/lib/application-session";
 import { django, isBackendConfigured } from "@/lib/backend/django";
 import {
   toApplication,
@@ -16,7 +16,7 @@ import {
   type DjangoPayout,
   type DjangoUser,
 } from "@/lib/backend/types";
-import { buildDashboardSnapshot, emptyDashboardSnapshot, type StoredPayment, type StoredPaymentEvent, type StoredPaymentLink } from "@/lib/dashboard-data";
+import { buildDashboardSnapshot, type StoredPayment, type StoredPaymentEvent, type StoredPaymentLink } from "@/lib/dashboard-data";
 import { getDemoDashboard, type Source, type TxStatus } from "@/lib/demo-data";
 
 export { ACTIVE_APPLICATION_COOKIE } from "@/lib/application-session";
@@ -59,51 +59,53 @@ function storedLink(link: DjangoPaymentLink): StoredPaymentLink {
   };
 }
 
+/** The signed-in merchant and its applications (backend mode only). */
+export const getAccount = cache(async () => {
+  const [me, apps] = await Promise.all([
+    django<Me>("/auth/me"),
+    django<Envelope<DjangoApplication[]>>("/applications"),
+  ]);
+  if (!me.ok) {
+    if (me.status === 401 || me.status === 403) redirect("/connexion?suite=/tableau-de-bord");
+    throw new Error("Impossible de charger le compte marchand.");
+  }
+  const { user, merchants } = me.data.data;
+  const merchant = merchants[0];
+  if (!merchant) redirect("/connexion?erreur=compte");
+  if (!apps.ok) throw new Error("Impossible de charger les applications.");
+
+  const applications: ApplicationWithKeys[] = apps.data.data
+    .filter((app) => app.merchant_id === merchant.id)
+    .map(toApplication);
+  return { user, merchant, applications };
+});
+
 export const getDashboard = cache(async () => {
   if (isBackendConfigured()) {
-    const [me, apps] = await Promise.all([
-      django<Me>("/auth/me"),
-      django<Envelope<DjangoApplication[]>>("/applications"),
-    ]);
-    if (!me.ok) {
-      if (me.status === 401 || me.status === 403) redirect("/connexion?suite=/tableau-de-bord");
-      throw new Error("Impossible de charger le compte marchand.");
-    }
-    const { user, merchants } = me.data.data;
-    const merchant = merchants[0];
-    if (!merchant) redirect("/connexion?erreur=compte");
-    if (!apps.ok) throw new Error("Impossible de charger les applications.");
-
-    const applications: ApplicationWithKeys[] = apps.data.data
-      .filter((app) => app.merchant_id === merchant.id)
-      .map(toApplication);
+    const { user, merchant, applications } = await getAccount();
+    // The dashboard always manages one application, chosen after sign-in.
     const requestedApp = (await cookies()).get(ACTIVE_APPLICATION_COOKIE)?.value;
-    const activeApplication =
-      applications.find((app) => app.id === requestedApp && app.status === "active") ??
-      applications.find((app) => app.status === "active") ??
-      null;
+    const activeApplication = applications.find((app) => app.id === requestedApp && app.status === "active");
+    if (!activeApplication) redirect(APPLICATION_PICKER);
     const now = new Date();
 
-    let data = emptyDashboardSnapshot(now);
-    if (activeApplication) {
-      const id = encodeURIComponent(activeApplication.id);
-      const [payments, links, payouts] = await Promise.all([
-        django<Envelope<DjangoPayment[]>>(`/applications/${id}/payments?days=30&limit=1000`),
-        django<Envelope<DjangoPaymentLink[]>>(`/applications/${id}/payment-links?limit=100`),
-        django<Envelope<DjangoPayout[]>>(`/applications/${id}/payouts?days=${PAYOUT_DAYS}&limit=100`),
-      ]);
-      if (!payments.ok || !links.ok || !payouts.ok) throw new Error("Impossible de charger les données de l'application.");
-      const events: StoredPaymentEvent[] = payments.data.data.flatMap((payment) =>
-        payment.events.map((event) => ({ payment_id: payment.id, ...event })),
-      );
-      data = buildDashboardSnapshot(
-        payments.data.data.map(storedPayment),
-        links.data.data.map(storedLink),
-        payouts.data.data.map(toStoredPayout),
-        now,
-        events,
-      );
-    }
+    const id = encodeURIComponent(activeApplication.id);
+    const [payments, links, payouts] = await Promise.all([
+      django<Envelope<DjangoPayment[]>>(`/applications/${id}/payments?days=30&limit=1000`),
+      django<Envelope<DjangoPaymentLink[]>>(`/applications/${id}/payment-links?limit=100`),
+      django<Envelope<DjangoPayout[]>>(`/applications/${id}/payouts?days=${PAYOUT_DAYS}&limit=100`),
+    ]);
+    if (!payments.ok || !links.ok || !payouts.ok) throw new Error("Impossible de charger les données de l'application.");
+    const events: StoredPaymentEvent[] = payments.data.data.flatMap((payment) =>
+      payment.events.map((event) => ({ payment_id: payment.id, ...event })),
+    );
+    const data = buildDashboardSnapshot(
+      payments.data.data.map(storedPayment),
+      links.data.data.map(storedLink),
+      payouts.data.data.map(toStoredPayout),
+      now,
+      events,
+    );
 
     return {
       user: {

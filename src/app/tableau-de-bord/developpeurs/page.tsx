@@ -29,8 +29,8 @@ export default async function DevelopersPage() {
         <Panel aria-labelledby="app-keys-heading">
           <PanelHead id="app-keys-heading" title="Clés API par application" sub="Les clés test sont limitées à leur application. Copiez le secret au moment de sa création." />
           <div className="px-5 sm:px-6 pb-5 flex flex-col items-start gap-3">
-            <p className="font-inter text-[14px] leading-[155%] text-ink-2">Créez une application pour votre site, votre app mobile ou votre caisse. Ses paiements, liens et transactions resteront séparés des autres applications du compte.</p>
-            <Link href="/tableau-de-bord/applications" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">Gérer les applications et les clés</Link>
+            <p className="font-inter text-[14px] leading-[155%] text-ink-2">Cette application a sa propre clé de test. Ses paiements, liens et transactions restent séparés des autres applications du compte.</p>
+            <Link href="/tableau-de-bord/applications" className="inline-flex items-center h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px]">Voir les clés de cette application</Link>
           </div>
         </Panel>
         <div className="mt-5"><DemoNote>Les clés présentes dans la documentation publique sont des exemples. Les paiements réels ne sont pas activés dans cet environnement de test.</DemoNote></div>

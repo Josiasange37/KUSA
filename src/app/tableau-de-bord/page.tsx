@@ -51,11 +51,13 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               </span>
               <div>
                 <p className="font-junge text-[22px] sm:text-[26px] leading-tight text-[#F3F4F1]">Bienvenue chez KUSA, {first}.</p>
-                <p className="font-inter text-[14px] text-[#A9BDBA] mt-1">Votre compte marchand est prêt. Créez une application pour isoler ses clés de test, liens et transactions.</p>
+                <p className="font-inter text-[14px] text-[#A9BDBA] mt-1">
+                  {activeApplication ? `${activeApplication.name} est prête. Envoyez votre premier lien de paiement par WhatsApp, SMS ou email.` : "Votre compte marchand est prêt."}
+                </p>
               </div>
             </div>
-            <Link href="/tableau-de-bord/applications" className="self-start sm:self-auto inline-flex items-center h-[44px] px-5 rounded-full bg-gold text-on-gold font-jura font-bold text-[14px] whitespace-nowrap">
-              Créer une application
+            <Link href="/tableau-de-bord/liens" className="self-start sm:self-auto inline-flex items-center h-[44px] px-5 rounded-full bg-gold text-on-gold font-jura font-bold text-[14px] whitespace-nowrap">
+              Créer un lien
             </Link>
           </div>
         </div>

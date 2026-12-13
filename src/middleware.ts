@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "kusa_session";
 const DEMO_COOKIE = "kusa_demo";
 const djangoApiUrl = (process.env.DJANGO_API_URL ?? "").replace(/\/$/, "");
-const PROTECTED = ["/tableau-de-bord"];
+const PROTECTED = ["/tableau-de-bord", "/mes-applications"];
 const AUTH_PAGES = ["/connexion", "/inscription"];
 
 /** Ask Django whether the session cookie still belongs to a signed-in user. */
@@ -63,5 +63,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/tableau-de-bord/:path*", "/connexion", "/inscription"],
+  matcher: ["/tableau-de-bord/:path*", "/mes-applications", "/connexion", "/inscription"],
 };
