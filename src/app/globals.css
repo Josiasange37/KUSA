@@ -657,7 +657,7 @@ summary {
 }
 
 @media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not(.tf-input),
+  input:not([type="checkbox"]):not([type="radio"]):not(.tf-input):not(.calc-amount),
   select,
   textarea {
     font-size: 16px !important;
@@ -843,4 +843,76 @@ summary {
   .flow-line {
     animation: none;
   }
+}
+
+/* Home sectors: the receipt and its caption swap in when a sector is picked */
+.sector-swap {
+  animation: sectorSwap 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes sectorSwap {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sector-swap {
+    animation: none;
+  }
+}
+
+/* Home pricing calculator: a forest track filled up to the value, gold thumb */
+.calc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.calc-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-forest) var(--fill), color-mix(in oklab, var(--color-forest) 14%, transparent) var(--fill));
+}
+.calc-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-forest) 14%, transparent);
+}
+.calc-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-forest);
+}
+.calc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: #dbae40;
+  border: 4px solid var(--color-surface);
+  box-shadow: 0 2px 8px rgba(11, 62, 51, 0.3);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.calc-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #dbae40;
+  border: 4px solid var(--color-surface);
+  box-shadow: 0 2px 8px rgba(11, 62, 51, 0.3);
+}
+.calc-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+/* The amount's gold underline is its focus indicator */
+.calc-amount:focus-visible {
+  outline: none;
+}
+.calc-range:focus-visible {
+  outline: 2px solid #dbae40;
+  outline-offset: 4px;
+  border-radius: 8px;
 }

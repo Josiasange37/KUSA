@@ -4,6 +4,8 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SwipeRow } from "@/components/kusa/SwipeRow";
 import { InView } from "@/components/kusa/InView";
 import { MotifCluster } from "@/components/kusa/Motif";
+import { SectorFlow } from "@/components/kusa/SectorFlow";
+import { PricingCalc } from "@/components/kusa/PricingCalc";
 import { getLang, getTr } from "@/lib/i18n-server";
 import type { Tr } from "@/lib/i18n";
 import { faqFor, sectorsFor, solutionsFor } from "@/lib/content-i18n";
@@ -313,60 +315,28 @@ export async function MidCta() {
 export async function Sectors() {
   const lang = await getLang();
   const tr = await getTr();
-  const sectors = sectorsFor(lang);
+  const sectors = sectorsFor(lang).map(({ key, name, text, uses }) => ({ key, name, text, uses }));
   return (
-    <section id="secteurs" aria-labelledby="secteurs-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px] px-4 sm:px-8 xl:px-0">
-      <div className="w-full max-w-[1200px] flex flex-col gap-8 sm:gap-10">
-        <div className="flex flex-col items-start gap-3 sm:gap-4 max-w-[640px]">
-          <ScrollReveal direction="up" delay={100} distance={20}>
-            <h2 id="secteurs-h" className="font-junge text-[28px] sm:text-[36px] leading-[115%] text-forest">
-              {tr("Des boutiques aux", "From shops to")}{" "}
-              <br className="hidden sm:block" />
-              {tr("plateformes, un même flux", "platforms, one payment flow")}
-            </h2>
-          </ScrollReveal>
-          <ScrollReveal direction="up" delay={160} distance={18}>
-            <p className="font-jura font-bold text-[15px] sm:text-[16px] leading-[150%] text-slate">
-              {tr(
-                "Chaque activité encaisse à sa façon, sur le même compte.",
-                "Every business gets paid its own way, on the same account."
-              )}
-            </p>
-          </ScrollReveal>
+    <section id="secteurs" aria-labelledby="secteurs-h" className="w-full bg-cream py-20 sm:py-24 lg:py-[120px]">
+      <InView className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 xl:px-0 flex flex-col gap-10 sm:gap-14">
+        <div className="flex flex-col gap-5 sm:gap-6">
+          <h2 id="secteurs-h" className="font-junge text-[clamp(34px,4.6vw,62px)] leading-[1.04] tracking-[-0.025em] text-forest">
+            <span className="mask-line block" style={{ "--i": 0 } as React.CSSProperties}>
+              <span className="block">{tr("Des boutiques aux plateformes,", "From shops to platforms,")}</span>
+            </span>
+            <span className="mask-line block" style={{ "--i": 1 } as React.CSSProperties}>
+              <span className="block">{tr("un même flux.", "one payment flow.")}</span>
+            </span>
+          </h2>
+          <p className="rise font-jura font-bold text-[16px] sm:text-[17px] leading-[155%] text-ink-2 max-w-[560px]" style={{ "--d": "200ms" } as React.CSSProperties}>
+            {tr(
+              "Chaque activité encaisse à sa façon, sur le même compte. Choisissez la vôtre : le reçu, lui, ne change pas.",
+              "Every business gets paid its own way, on the same account. Pick yours: the receipt stays the same."
+            )}
+          </p>
         </div>
-
-        <SwipeRow id="secteurs" as="ul" className="snap-row flex overflow-x-auto snap-x snap-mandatory scroll-pl-4 -mx-4 px-4 pb-3 gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-5">
-          {sectors.map((s, i) => (
-            <li key={s.key} className="w-[82%] xs:w-[64%] flex-none snap-start sm:w-auto">
-              <ScrollReveal direction="up" delay={120 + (i % 3) * 90} distance={22} className="h-full">
-                <article
-                  className="group h-full flex flex-col bg-surface overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
-                  style={{ border: "1px solid var(--color-line)", borderRadius: 16, boxShadow: "0px 8px 18px rgba(21, 42, 32, 0.07)" }}
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-cream">
-                    <Image
-                      src={s.img}
-                      alt={s.alt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                      className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                      style={{ objectPosition: s.key === "ecommerce" ? "center 25%" : s.key === "hotels" ? "center 92%" : "center" }}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2.5 p-5 sm:p-6 flex-1">
-                    <h3 className="font-roboto font-bold text-[17px] leading-[140%] text-forest">{s.name}</h3>
-                    <p className="font-jura font-bold text-[14px] leading-[150%] text-slate">{s.text}</p>
-                    <p className="mt-auto pt-2 flex items-center gap-2 font-inter text-[13.5px] text-forest">
-                      <span className="block rounded-[1px] bg-gold" style={{ width: 6, height: 6, transform: "rotate(45deg)" }} aria-hidden="true" />
-                      {s.uses}
-                    </p>
-                  </div>
-                </article>
-              </ScrollReveal>
-            </li>
-          ))}
-        </SwipeRow>
-      </div>
+        <SectorFlow sectors={sectors} />
+      </InView>
     </section>
   );
 }
@@ -460,56 +430,44 @@ export async function PricingTeaser() {
   const tr = await getTr();
   const BENEFITS = benefits(tr);
   return (
-    <section id="tarifs" aria-labelledby="tarifs-h" className="w-full bg-cream flex justify-center py-16 sm:py-20 lg:py-[96px] overflow-hidden">
-      <div className="w-full max-w-[1000px] flex flex-col lg:flex-row items-center justify-between px-4 sm:px-8 xl:px-0 gap-10 sm:gap-14">
-        <div className="flex flex-col items-start w-full lg:w-[420px] flex-none gap-4">
-          <ScrollReveal direction="up" delay={100} distance={20}>
-            <h2 id="tarifs-h" className="font-jura font-semibold text-[28px] sm:text-[34px] leading-[115%] text-forest">
-              {tr("Une tarification simple,", "Simple pricing,")}{" "}
-              <br className="hidden sm:block" />
-              {tr("sans frais cachés", "no hidden fees")}
-            </h2>
-          </ScrollReveal>
-          <ScrollReveal direction="up" delay={160} distance={18}>
-            <p className="font-inter text-[15px] leading-[150%] text-slate">
-              {tr(
-                "Pas d'abonnement. 1 % en boutique, 1,5 % en ligne et par lien, négociable pour les grands volumes.",
-                "No subscription. 1% in store, 1.5% online and by link, negotiable for high volumes."
-              )}
-            </p>
-          </ScrollReveal>
-          <ul className="flex flex-col w-full pt-2 gap-2.5">
-            {BENEFITS.map((b, i) => (
-              <li key={b}>
-                <ScrollReveal direction="up" delay={200 + i * 60} distance={14}>
-                  <span className="flex items-center gap-2.5 min-h-[22px]">
-                    <Check />
-                    <span className="font-inter text-[14px] leading-[145%] text-ink-2">{b}</span>
-                  </span>
-                </ScrollReveal>
+    <section id="tarifs" aria-labelledby="tarifs-h" className="w-full bg-cream py-20 sm:py-24 lg:py-[120px] overflow-hidden">
+      <InView className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 xl:px-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] gap-12 lg:gap-20 items-center">
+        <div className="flex flex-col items-start gap-6">
+          <h2 id="tarifs-h" className="font-junge text-[clamp(34px,4.4vw,58px)] leading-[1.04] tracking-[-0.025em] text-forest">
+            <span className="mask-line block" style={{ "--i": 0 } as React.CSSProperties}>
+              <span className="block">{tr("Une tarification simple,", "Simple pricing,")}</span>
+            </span>
+            <span className="mask-line block" style={{ "--i": 1 } as React.CSSProperties}>
+              <span className="block">{tr("sans frais cachés.", "no hidden fees.")}</span>
+            </span>
+          </h2>
+          <p className="rise font-jura font-bold text-[16px] sm:text-[17px] leading-[155%] text-ink-2 max-w-[460px]" style={{ "--d": "200ms" } as React.CSSProperties}>
+            {tr(
+              "Pas d’abonnement, pas de frais d’ouverture. Vous payez une commission sur chaque paiement réussi, rien d’autre.",
+              "No subscription, no setup fee. You pay a commission on each successful payment, nothing else."
+            )}
+          </p>
+          <ul className="rise grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 w-full max-w-[540px] pt-1" style={{ "--d": "280ms" } as React.CSSProperties}>
+            {BENEFITS.map((b) => (
+              <li key={b} className="flex items-start gap-3">
+                <svg width="12" height="12" viewBox="0 0 12 12" className="flex-none mt-[5px]" aria-hidden="true">
+                  <polygon points="0,0 0,12 12,12" fill="#DBAE40" />
+                </svg>
+                <span className="font-jura font-bold text-[15px] leading-[145%] text-forest">{b}</span>
               </li>
             ))}
           </ul>
-          <ScrollReveal direction="up" delay={460} distance={14}>
-            <Link href="/tarifs" className="group mt-3 inline-flex items-center gap-2 h-[44px] px-5 rounded-full bg-brand text-white font-jura font-bold text-[14px] transition-all hover:brightness-110 active:scale-95">
-              {tr("Voir les tarifs", "See pricing")}
-              <Arrow />
-            </Link>
-          </ScrollReveal>
-        </div>
-
-        <ScrollReveal direction="left" delay={180} distance={28} duration={750} className="w-full max-w-[480px] flex-none">
-          <div className="relative w-full h-[260px] sm:h-[320px] lg:h-[360px] overflow-hidden rounded-[22px] shadow-sm">
-            <Image
-              src="/images/pricing-collaboration.png"
-              alt={tr("Deux collègues collaborant sur des ordinateurs portables", "Two colleagues working together on laptops")}
-              fill
-              sizes="(max-width: 1024px) 100vw, 480px"
-              className="object-cover transition-transform duration-700 hover:scale-[1.03]"
-            />
+          <div className="rise w-full xs:w-auto flex flex-col xs:flex-row gap-3 pt-3" style={{ "--d": "360ms" } as React.CSSProperties}>
+            <SweepLink href="/tarifs" solid arrow>
+              {tr("Voir tous les tarifs", "See full pricing")}
+            </SweepLink>
+            <SweepLink href="/contact">{tr("Grands volumes", "High volumes")}</SweepLink>
           </div>
-        </ScrollReveal>
-      </div>
+        </div>
+        <div className="rise" style={{ "--d": "160ms" } as React.CSSProperties}>
+          <PricingCalc />
+        </div>
+      </InView>
     </section>
   );
 }
