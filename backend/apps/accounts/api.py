@@ -26,15 +26,17 @@ from apps.accounts.schemas import (
 from apps.accounts.tasks import send_password_reset_email, send_verification_email
 from apps.accounts.verification import clean_lang, is_email_verified, mark_verified, user_for_token
 from config.errors import APIError
-from config.throttling import limits, user_limits
+from config.throttling import account_limits, limits, user_limits
 
 router = Router(tags=["auth"])
 User = get_user_model()
 
 # Per client address, counted in the shared cache (Redis when configured).
-SIGN_IN_THROTTLE = limits("login", "10/m", "50/h")
+# Sign-in and reset are also limited per target account: the address comes from
+# X-Forwarded-For and can be forged, the account cannot.
+SIGN_IN_THROTTLE = limits("login", "10/m", "50/h") + account_limits("login", "10/m", "30/h")
 SIGN_UP_THROTTLE = limits("register", "5/m", "20/h")
-RESET_THROTTLE = limits("password_reset", "5/m", "20/h")
+RESET_THROTTLE = limits("password_reset", "5/m", "20/h") + account_limits("password_reset", "5/m", "20/h")
 VERIFY_THROTTLE = limits("email_verify", "10/m", "50/h")
 # Per signed-in user: the resend route is session-only.
 RESEND_THROTTLE = user_limits("email_resend", "3/m", "10/h")

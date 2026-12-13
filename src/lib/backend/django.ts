@@ -81,9 +81,17 @@ async function persist(found: ParsedCookie[]) {
   }
 }
 
+/* The visitor's address, from a source the visitor cannot write.
+   Vercel overwrites x-vercel-forwarded-for and x-real-ip on every request.
+   Behind our own proxy, the trusted entry is the rightmost one in
+   X-Forwarded-For (the one that proxy appended); the leftmost entry is
+   whatever the client sent and must never be used for rate limiting. */
 async function clientAddress() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  const platform = h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim();
+  if (platform) return platform;
+  const chain = h.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean);
+  return chain?.length ? chain[chain.length - 1] : null;
 }
 
 /** Fetch a CSRF cookie for a client that has none yet (first write of a visit). */

@@ -227,8 +227,16 @@ class RateLimitTests(APITestCase):
             "rate_limited",
         )
 
-        other = self.post(LOGIN, {"email": "x@example.cm", "password": "wrong"}, HTTP_X_FORWARDED_FOR="203.0.113.9")
+        other = self.post(LOGIN, {"email": "y@example.cm", "password": "wrong"}, HTTP_X_FORWARDED_FOR="203.0.113.9")
         self.assertError(other, 401, "invalid_credentials")
+
+    def test_rotating_forged_addresses_cannot_bypass_the_account_limit(self):
+        # Each attempt claims a new client address; the per-account counter still holds.
+        for i in range(10):
+            response = self.post(LOGIN, {"email": "x@example.cm", "password": "wrong"}, HTTP_X_FORWARDED_FOR=f"198.51.100.{i}")
+            self.assertEqual(response.status_code, 401)
+        blocked = self.post(LOGIN, {"email": "X@Example.cm ", "password": "wrong"}, HTTP_X_FORWARDED_FOR="203.0.113.250")
+        self.assertError(blocked, 429, "rate_limited")
 
     def test_password_reset_is_limited(self):
         for _ in range(5):
