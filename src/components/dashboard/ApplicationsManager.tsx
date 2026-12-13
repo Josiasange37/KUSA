@@ -98,7 +98,7 @@ export function ApplicationsManager({ initial }: { initial: ApplicationWithKeys[
               {copied ? "Copiée" : "Copier la clé"}
             </button>
           </div>
-          <p className="font-inter text-[12.5px] text-slate">Préfixe affichable : <code>{issuedKey.prefix}</code> · Cette clé ne peut utiliser que l'environnement de test.</p>
+          <p className="font-inter text-[12.5px] text-slate">Préfixe affichable : <code>{issuedKey.prefix}</code> · Cette clé ne peut utiliser que l’environnement de test.</p>
         </section>
       )}
 
@@ -118,7 +118,7 @@ export function ApplicationsManager({ initial }: { initial: ApplicationWithKeys[
               <input id="app-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={80} required placeholder="Boutique en ligne" />
             </div>
             <div className="kfield">
-              <label htmlFor="app-platform">Type d'application</label>
+              <label htmlFor="app-platform">Type d’application</label>
               <select id="app-platform" value={platform} onChange={(event) => setPlatform(event.target.value as typeof platform)}>
                 {PLATFORMS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>

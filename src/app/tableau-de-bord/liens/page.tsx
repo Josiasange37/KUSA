@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDashboard } from "@/lib/dashboard";
-import { DemoNote, PageHead } from "@/components/dashboard/ui";
+import { PageHead } from "@/components/dashboard/ui";
 import { LinksManager } from "@/components/dashboard/LinksManager";
 
 export const metadata: Metadata = { title: "Liens de paiement" };
